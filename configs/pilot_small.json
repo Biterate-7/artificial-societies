@@ -1,0 +1,1 @@
+{"run_id": "pilot_small", "n_slots": 10, "episodes_per_agent": 30, "out_dir": "runs"}

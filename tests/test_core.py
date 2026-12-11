@@ -1,0 +1,182 @@
+import ast
+import hashlib
+import json
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from artsoc import manual
+from artsoc import normative as nv
+from artsoc.agents import EVMaximizer, ParametricAgent, Theta, make_agent
+from artsoc.evaluate import agent_summary, condition_contrasts, learning_curves, load, score
+from artsoc.runner import RunConfig, build_schedule, run
+from artsoc.scenarios import FAMILIES, generate, validate_answer
+
+PKG = Path(__file__).resolve().parents[1] / "artsoc"
+
+
+# ------------------------------ normative ---------------------------------- #
+
+def test_bayes_posterior():
+    assert nv.bayes_posterior(0.01, 0.9, 0.1, 1) == pytest.approx(0.009 / (0.009 + 0.099))
+
+
+def test_lemons_optimum_is_zero_below_k2_and_Q_above():
+    prof, b = nv._lemons_profile(100, 1.5)
+    assert b == 0 and prof.max() == pytest.approx(0)
+    assert nv._lemons_profile(100, 2.5)[1] == 100
+
+
+def test_knapsack_bruteforce():
+    p = dict(ids=["P1", "P2", "P3"], costs=[10, 20, 30], values=[15, 50, 20], budget=30)
+    vals = nv.knapsack_values(p)
+    assert max(vals, key=vals.get) == ("P1", "P2")
+
+
+def test_ccei():
+    P = np.array([[1, 2], [2, 1]])
+    assert nv.ccei(P, np.array([[10, 1], [1, 10]])) == 1.0          # consistent
+    assert nv.ccei(P, np.array([[1, 10], [10, 1]])) < 1.0           # each bundle cheaper at other's prices
+
+
+def test_crra_recovery():
+    """A pure-intuitive agent with known gamma: the logit MLE should recover it."""
+    rng = np.random.default_rng(0)
+    th = Theta(gamma=0.8, tau=0.05, position=0.0)
+    ag = ParametricAgent(seed=1, theta=th, p_deliberate0=1e-6)
+    rows = []
+    for i in range(600):
+        sc = generate("lottery", rng, f"x{i}")[0]
+        a, _ = ag.decide(sc, {})
+        rows.append({**sc.params, "chose_risky": int(sc.params["labels"][a] == "risky")})
+    fit = nv.fit_crra_logit(rows)
+    assert abs(fit["gamma"] - 0.8) < 0.2
+
+
+# ------------------------------ scenarios ---------------------------------- #
+
+@pytest.mark.parametrize("fam", FAMILIES)
+def test_generators_and_benchmark_action_valid(fam):
+    rng = np.random.default_rng(1)
+    for k in range(30):
+        for sc in generate(fam, rng, f"t{k}"):
+            for key in sc.hidden:
+                assert key not in sc.params
+            a = EVMaximizer(0).decide(sc, {})[0]
+            ok, _, err = validate_answer(sc, a)
+            assert ok, (fam, err)
+
+
+def test_framing_pair_has_identical_final_outcomes():
+    sc_g, sc_l = generate("framing", np.random.default_rng(3), "f")
+    pg, pl = sc_g.params, sc_l.params
+    assert pg["E"] + pg["g"] == (pl["E"] + pl["G"]) - (pl["G"] - pl["g"])
+
+
+def test_validate_rejects_bad_answers():
+    sc = generate("knapsack", np.random.default_rng(2), "k")[0]
+    assert not validate_answer(sc, sc.params["ids"])[0] or sum(sc.params["costs"]) <= sc.params["budget"]
+    assert not validate_answer(sc, ["P99"])[0]
+
+
+def test_normative_is_independent():
+    tree = ast.parse((PKG / "normative.py").read_text())
+    mods = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
+           {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    assert not any(m and any(x in m for x in ("scenarios", "agents", "environment", "runner")) for m in mods)
+
+
+def test_no_network_clients_imported():
+    for f in PKG.glob("*.py"):
+        src = f.read_text()
+        for bad in ("import anthropic", "import requests", "import httpx", "urllib.request"):
+            assert bad not in src, (f.name, bad)
+
+
+# -------------------------------- runner ----------------------------------- #
+
+def _small(tmp_path, **kw):
+    cfg = RunConfig(run_id="t", n_slots=4, episodes_per_agent=20, out_dir=str(tmp_path), **kw)
+    return run(cfg)
+
+
+def test_deterministic(tmp_path):
+    a = (_small(tmp_path / "a") / "episodes.jsonl").read_bytes()
+    b = (_small(tmp_path / "b") / "episodes.jsonl").read_bytes()
+    assert hashlib.sha256(a).digest() == hashlib.sha256(b).digest()
+
+
+def test_paired_design_and_peer_timing(tmp_path):
+    recs = [json.loads(l) for l in (_small(tmp_path) / "episodes.jsonl").read_text().splitlines()]
+    by = {}
+    for r in recs:
+        by.setdefault((r["agent_kind"], r["slot"], r["t"]), set()).add(r["scenario"]["scenario_id"])
+    assert all(len(v) == 1 for v in by.values())                   # same item in every condition
+    t_of = {r["episode_id"]: r["t"] for r in recs}
+    for r in recs:
+        if r["condition"] == "D":
+            assert all(p["t"] < r["t"] for p in r["info_state"]["peers"])
+        if r["condition"] == "A":
+            assert r["info_state"]["type"] == "stateless"
+        assert r["data_class"] == "SIMULATED"
+
+
+def test_schedule_has_repeats():
+    s = build_schedule(0, 40, FAMILIES, 1, 0.1)
+    assert sum(x.repeat_of is not None for x in s) >= 2
+
+
+# ------------------------------- evaluator --------------------------------- #
+
+def test_ev_maximizer_scores_one(tmp_path):
+    p = _small(tmp_path, agent_kinds=["ev_maximizer", "random"])
+    S = score(load(p / "episodes.jsonl"))
+    ev = S[S["agent_kind"] == "ev_maximizer"]
+    assert ev["optimal"].dropna().min() == 1
+    assert ev["efficiency"].dropna().min() > 0.999
+    rnd = S[S["agent_kind"] == "random"]
+    assert rnd["efficiency"].mean() < ev["efficiency"].mean()
+
+
+def test_evaluator_detects_known_learning(tmp_path):
+    """Ground truth: with expert feedback, social learners (D) raise their internal deliberation
+    probability. The evaluator, which never sees that internal state, should detect D > A."""
+    cfg = RunConfig(run_id="l", n_slots=30, episodes_per_agent=40, agent_kinds=["parametric"],
+                    feedback="ex_ante", out_dir=str(tmp_path))
+    S = score(load(run(cfg) / "episodes.jsonl"))
+    assert S[S.condition == "D"]["p_deliberate"].mean() > S[S.condition == "A"]["p_deliberate"].mean()
+    c = condition_contrasts(agent_summary(S)).set_index("contrast")
+    assert c.loc["D - A", "mean_diff"] > 0 and c.loc["D - A", "p_perm"] < 0.05
+
+
+# -------------------------------- manual ----------------------------------- #
+
+def test_manual_roundtrip(tmp_path):
+    plan = manual.make_plan(str(tmp_path / "plan"), chats_per_condition=2, episodes=3, session_length=2)
+    first = manual.next_item(plan)
+    assert first["where"] == "NEW chat"
+    manual.submit(plan, "Sure! ```json\n{\"answer\": \"zzz\", \"reason\": \"x\"}\n```")   # invalid -> abstention
+    for _ in range(3 * 4 * 2 - 1):
+        it = manual.next_item(plan)
+        sc = it["scenario"]
+        ans = (sc.answer_schema["enum"][0] if sc.answer_kind == "choice" else
+               [] if sc.answer_kind == "subset" else sc.params["bounds"][0])
+        manual.submit(plan, json.dumps({"answer": ans, "reason": "r", "memory": "m"}))
+    assert manual.next_item(plan) is None
+    recs = [json.loads(l) for l in (Path(plan) / "live_episodes.jsonl").read_text().splitlines()]
+    assert recs[0]["abstained"] and all(r["data_class"] == "ACTUAL_CLAUDE" for r in recs)
+    # live records use the same items and luck as local slot 0
+    local = build_schedule(0, 3, FAMILIES, 20261211, 0.1)
+    assert [r["scenario"]["scenario_id"] for r in recs if r["condition"] == "A" and r["slot"] == 0] == \
+           [s.scenario_id for s in local]
+    S = score(load(Path(plan) / "live_episodes.jsonl"))
+    assert set(S["decision_source"]) == {"live_claude"}
+
+
+def test_authored_template_loads():
+    ag = make_agent("authored:" + str(PKG.parent / "strategies" / "TEMPLATE_authored_strategy.py"), 0)
+    sc = generate("lottery", np.random.default_rng(0), "a")[0]
+    assert ag.decide(sc, {})[0] in sc.answer_schema["enum"]
+    assert ag.source == "authored_strategy"
