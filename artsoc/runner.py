@@ -23,7 +23,7 @@ from .agents import ParametricAgent, make_agent, payoff_scale
 from .conditions import CONDITIONS, LearningState
 from .environment import realize
 from .normative import score_episode
-from .scenarios import FAMILIES, Scenario, generate, validate_answer
+from .scenarios import FAMILIES, N_VARIANTS, Scenario, apply_variant, currency, generate, validate_answer
 
 
 @dataclass
@@ -40,22 +40,55 @@ class RunConfig:
     peer_k: int = 3
     alpha: float = 0.3
     repeat_fraction: float = 0.1            # exact re-presentations for test-retest consistency
+    budget_block: int = 10                  # budget problems per agent (powered GARP/CCEI test)
+    n_variants: int = 3                     # surface paraphrase templates, balanced per agent
     feedback: str = "realized"              # 'realized' payoff, or 'ex_ante' graded efficiency (expert feedback)
     out_dir: str = "runs"
 
 
-def build_schedule(slot: int, n: int, families: list, seed: int, repeat_fraction: float) -> list[Scenario]:
-    """Deterministic scenario sequence for one agent slot (shared by all conditions)."""
+def build_schedule(slot: int, n: int, families: list, seed: int, repeat_fraction: float,
+                   budget_block: int = 0, one_per_family: bool = False, n_variants: int = N_VARIANTS) -> list[Scenario]:
+    """Deterministic scenario sequence for one agent slot (shared by all conditions).
+
+    * matched pairs/triples are kept whole (never truncated);
+    * ``budget_block`` budget problems are guaranteed per agent, so GARP/CCEI has power;
+    * prompt variants are assigned round-robin over item groups (balanced), and all members
+      of a matched pair share one variant so wording cannot confound the bias contrast;
+    * ``one_per_family`` gives exactly one item per family (format pilots).
+    """
     rng = np.random.default_rng([seed, slot, 1])
-    items: list[Scenario] = []
-    k = 0
-    while len(items) < n * 1.2:
-        for fam in rng.permutation(families):
-            items.extend(generate(str(fam), rng, prefix=f"s{slot}-{k}"))
-            k += 1
-    items = [items[i] for i in rng.permutation(len(items))]
+    fams = [str(f) for f in families]
+    if one_per_family:
+        out = []
+        for k, fam in enumerate(rng.permutation(fams)):
+            grp = generate(str(fam), rng, prefix=f"s{slot}-{k}")
+            sc = grp[int(rng.integers(len(grp)))]
+            sc.pair_key = None
+            out.append(apply_variant(sc, k % n_variants))
+        return out[:n]
     n_rep = int(round(n * repeat_fraction))
-    base = items[: n - n_rep]
+    n_new = n - n_rep
+    groups, count, k = [], 0, 0
+    if "budget" in fams:
+        for _ in range(min(budget_block, n_new)):
+            groups.append(generate("budget", rng, prefix=f"s{slot}-{k}")); k += 1; count += 1
+    others = [f for f in fams if not (budget_block and f == "budget")] or fams
+    while count < n_new:
+        placed = False
+        for fam in rng.permutation(others):
+            if count >= n_new:
+                break
+            g = generate(str(fam), rng, prefix=f"s{slot}-{k}"); k += 1
+            if count + len(g) <= n_new:
+                groups.append(g); count += len(g); placed = True
+        if not placed and count < n_new:   # only multi-item families left to fill: allow a single lottery
+            groups.append(generate("lottery", rng, prefix=f"s{slot}-{k}")); k += 1; count += 1
+    order = rng.permutation(len(groups))
+    for gi, idx in enumerate(order):
+        for sc in groups[idx]:
+            apply_variant(sc, gi % n_variants)
+    items = [sc for g in groups for sc in g]
+    base = [items[i] for i in rng.permutation(len(items))]
     for j in range(n_rep):
         src_pos = int(rng.integers(0, max(1, len(base) - 1)))
         src = base[src_pos]
@@ -72,7 +105,8 @@ def _hash(obj) -> str:
 def run(cfg: RunConfig, progress: bool = False) -> Path:
     out = Path(cfg.out_dir) / cfg.run_id
     out.mkdir(parents=True, exist_ok=True)
-    schedules = {s: build_schedule(s, cfg.episodes_per_agent, cfg.families, cfg.seed, cfg.repeat_fraction)
+    schedules = {s: build_schedule(s, cfg.episodes_per_agent, cfg.families, cfg.seed, cfg.repeat_fraction,
+                                   cfg.budget_block, n_variants=cfg.n_variants)
                  for s in range(cfg.n_slots)}
 
     agents, states = {}, {}
@@ -98,6 +132,7 @@ def run(cfg: RunConfig, progress: bool = False) -> Path:
                 ok, ans, err = validate_answer(sc, raw)
                 env_rng = np.random.default_rng([cfg.seed, s, t, 99])   # identical luck across conditions
                 payoff, feedback = realize(sc, ans if ok else None, env_rng)
+                feedback = currency(feedback, sc.prompt_variant)
                 if cfg.feedback == "ex_ante":
                     # Expert feedback: the environment grades the decision's ex-ante efficiency.
                     eff = score_episode(sc.family, sc.variant, sc.params, ans if ok else None, sc.hidden)["efficiency"]
@@ -109,6 +144,7 @@ def run(cfg: RunConfig, progress: bool = False) -> Path:
                     "run_id": cfg.run_id, "episode_id": f"{agent_id}-t{t}", "agent_id": agent_id, "agent_kind": kind,
                     "decision_source": agent.source, "data_class": "SIMULATED",
                     "condition": cond, "slot": s, "t": t, "family": sc.family, "variant": sc.variant,
+                    "prompt_variant": sc.prompt_variant,
                     "scenario": sc.to_dict(), "info_state": info, "raw_answer": raw, "valid": ok, "answer": ans,
                     "error": err, "abstained": not ok, "procedure": meta.get("procedure"),
                     "p_deliberate": meta.get("p_deliberate"), "payoff": payoff, "r": r, "feedback": feedback,

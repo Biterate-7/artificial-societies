@@ -255,6 +255,25 @@ def family_table(S: pd.DataFrame) -> pd.DataFrame:
             .reset_index())
 
 
+def prompt_variant_sensitivity(S: pd.DataFrame) -> pd.DataFrame:
+    """Efficiency by paraphrase template: per-agent means, then paired tests of each variant vs variant 0.
+    Within an agent, items are randomly assigned to templates, so differences estimate wording effects."""
+    if "prompt_variant" not in S:
+        return pd.DataFrame()
+    d = S.dropna(subset=["efficiency"])
+    rows = []
+    for (kind, cond), g in d.groupby(["agent_kind", "condition"]):
+        per = g.pivot_table(index="agent_id", columns="prompt_variant", values="efficiency", aggfunc="mean")
+        for v in per.columns:
+            row = {"agent_kind": kind, "condition": cond, "prompt_variant": int(v), "mean_eff": per[v].mean(),
+                   "n_agents": int(per[v].notna().sum())}
+            if v != 0 and 0 in per:
+                res = st.paired_test((per[v] - per[0]).dropna().values)
+                row.update(diff_vs_v0=res["mean_diff"], ci_low=res["ci_low"], ci_high=res["ci_high"], p_perm=res["p_perm"])
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 # ------------------------------ robustness --------------------------------- #
 
 def robustness(S: pd.DataFrame, families) -> pd.DataFrame:
@@ -316,6 +335,7 @@ def evaluate(paths, out_dir) -> dict:
         "calibration": calibration(S),
         "families": family_table(S),
         "robustness": robustness(S, families),
+        "prompt_variants": prompt_variant_sensitivity(S),
     }
     for k, v in tables.items():
         v.to_csv(out / f"{k}.csv", index=False)
@@ -336,7 +356,8 @@ def evaluate(paths, out_dir) -> dict:
               "biases": "Within-agent bias effects", "position_bias": "Position bias: excess share choosing label A",
               "risk": "Risk preferences and revealed-preference consistency",
               "calibration": "Probability calibration (Bayesian updating task)",
-              "robustness": "Robustness of condition contrasts across analysis specifications"}
+              "robustness": "Robustness of condition contrasts across analysis specifications",
+              "prompt_variants": "Wording sensitivity: efficiency by paraphrase template (vs template 0)"}
     for k, title in titles.items():
         md.append(f"\n## {title}\n\n" + _md(tables[k]))
     (out / "report.md").write_text("\n".join(md))

@@ -180,3 +180,62 @@ def test_authored_template_loads():
     sc = generate("lottery", np.random.default_rng(0), "a")[0]
     assert ag.decide(sc, {})[0] in sc.answer_schema["enum"]
     assert ag.source == "authored_strategy"
+
+
+# ------------------------------ v0.2 additions ------------------------------ #
+
+import re as _re
+from collections import Counter
+
+from artsoc.scenarios import apply_variant
+
+
+def test_budget_block_and_whole_pairs():
+    s = build_schedule(3, 40, FAMILIES, 5, 0.1, budget_block=10)
+    assert sum(x.family == "budget" for x in s) >= 10
+    groups = {}
+    for x in s:
+        if x.pair_key and not x.repeat_of:
+            groups.setdefault(x.pair_key, []).append(x)
+    for g in groups.values():
+        assert len({x.prompt_variant for x in g}) == 1          # pair members share wording
+        assert len(g) in (2, 3)                                 # never truncated
+
+
+def test_variants_balanced_and_preserve_numbers():
+    s = build_schedule(0, 60, FAMILIES, 9, 0.0)
+    c = Counter(x.prompt_variant for x in s)
+    assert max(c.values()) - min(c.values()) <= 12
+    rng = np.random.default_rng(4)
+    for fam in FAMILIES:
+        base = generate(fam, rng, "v")[0]
+        nums = lambda t: sorted(_re.findall(r"\d+(?:\.\d+)?", t))
+        for v in (1, 2):
+            alt = apply_variant(generate(fam, np.random.default_rng(4 + hash(fam) % 100), "v")[0], v)
+            ref = generate(fam, np.random.default_rng(4 + hash(fam) % 100), "v")[0]
+            assert nums(alt.prompt) == nums(ref.prompt), fam
+            assert alt.answer_schema == ref.answer_schema
+
+
+def test_one_per_family_schedule():
+    s = build_schedule(0, 14, FAMILIES, 1, 0.0, one_per_family=True)
+    assert sorted(x.family for x in s) == sorted(FAMILIES)
+
+
+def test_ccei_separates_random_from_consistent(tmp_path):
+    cfg = RunConfig(run_id="g", n_slots=20, episodes_per_agent=40, agent_kinds=["random", "ev_maximizer"],
+                    conditions=["A"], out_dir=str(tmp_path))
+    S = score(load(run(cfg) / "episodes.jsonl"))
+    from artsoc.evaluate import risk_and_consistency
+    r = risk_and_consistency(S).set_index("agent_kind")
+    assert r.loc["ev_maximizer", "mean_ccei"] == 1.0
+    assert r.loc["random", "mean_ccei"] < 0.9
+
+
+def test_phase0_packet(tmp_path):
+    plan = manual.make_plan(str(tmp_path / "p0"), conditions=("A",), chats_per_condition=1, episodes=14,
+                            repeat_fraction=0.0, one_per_family=True)
+    text = manual.packet(plan).read_text()
+    assert text.count("## Item ") == 14
+    first = manual.next_item(plan)
+    assert first["message"] in text            # packet order matches the submit order

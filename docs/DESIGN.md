@@ -1,6 +1,6 @@
-# Artificial Societies: experimental design v0.1 (Parts II, III and V)
+# Artificial Societies: experimental design v0.2 (Parts II, III and V)
 
-Status: draft for review, 2026-12-11. Scope: individual decision experiments (Part II), learning conditions A–D (Part III), and the evaluation engine (Part V). Multi-agent societies (Part IV) come later and reuse the same scenario, logging and evaluation layers.
+Status: draft for review, v0.1 2026-12-11, v0.2 2026-12-12 (budget blocks, paraphrase templates, format-check pilot). Scope: individual decision experiments (Part II), learning conditions A–D (Part III), and the evaluation engine (Part V). Multi-agent societies (Part IV) come later and reuse the same scenario, logging and evaluation layers.
 
 ## 0. Constraints that shape the design
 
@@ -39,7 +39,11 @@ There are 14 procedurally generated families. Every scenario is defined by numer
 | anchoring | bias | Expected value as a reference point | WTP ratio (high anchor) − WTP ratio (low anchor) |
 | sunk_cost | investment, opportunity cost | EV-max, independent of sunk spending | P(continue \| sunk > 0) − P(continue \| sunk = 0) |
 
-**Within-agent manipulations.** Framing, front-end delay, decoy, anchoring and sunk-cost items come as matched pairs or triples (`pair_key`), so each effect is estimated within an agent. About 10% of items are exact re-presentations (`repeat_of`), which give test-retest consistency.
+**Within-agent manipulations.** Framing, front-end delay, decoy, anchoring and sunk-cost items come as matched pairs or triples (`pair_key`), so each effect is estimated within an agent. About 10% of items are exact re-presentations (`repeat_of`), which give test-retest consistency. Matched groups are never split when a schedule is cut to length.
+
+**Budget blocks (v0.2).** Each local agent gets at least `budget_block` = 10 budget problems, so the GARP/CCEI test has power. Live plans default to 0, because 10 of 24 items would crowd out the other families; a dedicated live GARP block can be planned separately.
+
+**Paraphrase templates (v0.2).** There are 3 surface templates (`prompt_variant` 0–2). They change the currency word (points, credits, coins), the way options are listed ("Option A:", "(A)", "Alternative A -"), the instruction sentence and a short lead-in. They never change a number, an option label or the answer format, and a test checks this. Templates are assigned round-robin over item groups, so they are balanced within every agent, and all members of a matched pair share one template, so wording cannot confound a bias contrast. Feedback text uses the same currency word as its item, and the live preamble speaks of neutral "rewards". The evaluator reports efficiency by template and paired differences against template 0. Local agents do not read the text, so for them that table is a null check; on live Claude data it measures wording sensitivity.
 
 **Ex-ante scoring.** Rationality is scored before chance resolves, so luck does not enter it. The environment still draws outcomes with its own seeded RNG and pays realised points. Those payoffs are the feedback signal for conditions B–D.
 
@@ -111,24 +115,30 @@ With only 4 chats per condition, live condition contrasts cannot be inferred at 
 ## 5. Threats and how the design handles them
 
 - **claude.ai is not a neutral API.** It adds its own system prompt, may have memory or past-chat search turned on, can apply styles, and the deployed model can change silently. The plan records the interface settings. Memory must be off, with no project or custom instructions, a temporary chat is recommended, and the model name and extended-thinking state are recorded. Conditions are collected interleaved, round-robin, so drift spreads evenly over conditions.
-- **Contamination.** Numbers are fresh for every item and labels are neutral. Paraphrased prompt variants are still to do (see §7).
+- **Contamination and wording.** Numbers are fresh for every item, labels are neutral, and three balanced paraphrase templates allow wording effects to be estimated rather than assumed away.
 - **Experimenter contamination.** This design was written by Claude. Claude in this workspace must never answer the scenarios itself and record the answers as data. Only replies from independent chats count as `live_claude`.
 - **Local model ≠ Claude.** The behavioural parameters of the parametric agents are invented to exercise the pipeline. Any pattern in local data is a property of that model, never evidence about Claude.
 - **Validity of the evaluator.** Tests check that it recovers known ground truth: the EV maximiser scores 1, the random agent scores lower, γ = 0.8 is recovered by MLE within ±0.2, heuristic base-rate neglect shows up as a Grether prior weight of about 0, the heuristic sunk-cost rule shows up as an effect of 1.0, and D > A is detected when the hidden `p_deliberate` truly rises.
 
-## 6. What the 64,000-episode local run shows (SIMULATED, validation only)
+## 6. What the local runs show (SIMULATED, validation only)
 
-These are properties of the local agents and of the pipeline, not findings about Claude.
+These are properties of the local agents and of the pipeline, not findings about Claude. The numbers come from `runs/local_main_v2` (64,000 episodes, 100 agents per agent type × condition, 40 episodes each, budget blocks of 10, 3 templates). The power figures in §4 come from v1, which had no blocks.
 
-- Baselines order as they should: the EV maximiser has RI 1.000; the parametric agents 0.831 [0.817, 0.845] in A; the heuristic agents 0.623; the random agents 0.550.
-- In the parametric population, learning conditions raise RI slightly over A: B +0.006, C +0.009, D +0.021, all with Holm-adjusted p < .02. Social learning helps most because peers pool more experience than one agent's own short history. With realised-payoff feedback, own-experience learning is slow: outcome noise swamps the difference between procedures. A test shows that "expert" ex-ante feedback (`feedback: "ex_ante"`) speeds it up.
-- **A design weakness this exposed:** with about 2–3 budget items per agent, CCEI barely separates random agents (0.991) from consistent ones (1.000). A GARP test needs a block of at least 10–25 budgets per agent. This is fixed in the next iteration (§7).
+- Baselines order as they should. In condition A, the EV maximiser has RI 1.000, the parametric agents 0.842 [0.829, 0.854], the heuristic agents 0.619 and the random agents 0.545.
+- Parametric agents, contrasts against A:
+  - B: +0.001 [−0.001, 0.004], Holm p = .26
+  - C: +0.005 [0.001, 0.008], Holm p = .016
+  - D: +0.025 [0.014, 0.036], Holm p < .001
+
+  Social learning helps most, because peers pool more experience than one agent's own short history. With realised-payoff feedback, own-experience learning is slow, because outcome noise swamps the difference between procedures. "Expert" ex-ante feedback (`feedback: "ex_ante"`) speeds it up. Compared with v1, B's gain shrank from +0.006 to +0.001: the budget block changes which families fill each 10-episode session. This is a reminder that the size of a learning effect depends on the task mix.
+- **The budget-block fix works.** Mean CCEI is 0.879 for random agents, 0.994–0.996 for the parametric agents and 1.000 for the EV maximiser. In v1, with 2–3 budgets per agent, random agents scored 0.991. A test now requires random agents to score below 0.9.
+- The template table is null for every local agent type (all |diff| ≤ 0.017, all p > .25). That is expected, because local agents ignore wording. It confirms that assigning templates does not bias the evaluator.
 
 ## 7. Next steps
 
-1. Add a family-weight and block option so that budget sets come in blocks of at least 10 per agent, for a powered GARP test.
-2. Add 2–3 paraphrased templates per family (`prompt_variant`), balanced across conditions.
-3. Run Phase 0 (14 live items) to check wording and parsing.
+1. ~~Budget blocks for a powered GARP test.~~ Done in v0.2.
+2. ~~Paraphrase templates.~~ Done in v0.2 (surface paraphrases; deeper per-family rewordings remain possible).
+3. **Phase 0 format check: ready for you to run.** 14 live items, one per family, condition A, templates rotating. Packet: `manual/phase0/PHASE0_PACKET.md`.
 4. Build the Authored-strategy pipeline run: prompt in `docs/AUTHORED_STRATEGY_PROMPT.md`, compared with Live on the same items (RQ8).
 5. Part IV: public-goods, common-pool and trust games on the same logging and evaluation layers, with zero-intelligence and Erev–Roth/EWA baselines.
 

@@ -14,6 +14,7 @@ A scenario carries:
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import re
 from typing import Callable
 
 import numpy as np
@@ -55,6 +56,7 @@ class Scenario:
     pair_key: str | None = None
     repeat_of: str | None = None
     hidden: dict = field(default_factory=dict)  # environment-only state, never shown
+    prompt_variant: int = 0                     # surface paraphrase template (see apply_variant)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -341,6 +343,35 @@ def generate(family: str, rng: np.random.Generator, prefix: str) -> list[Scenari
     return [Scenario(scenario_id=f"{prefix}-{j}", family=family, variant=v, params=pa, prompt=pr,
                      answer_schema=sc, answer_kind=kd, pair_key=pair_key, hidden=hd)
             for j, (v, pa, pr, sc, kd, hd) in enumerate(items)]
+
+
+# --------------------------------------------------------------------------- #
+# Surface paraphrases. Variant 0 is the base wording. Variants change the currency
+# word, how options are listed and the instruction sentence, never any number,
+# option label or the answer format. Matched pairs always share a variant.
+# --------------------------------------------------------------------------- #
+N_VARIANTS = 3
+_CURRENCY = {0: ("point", "points"), 1: ("credit", "credits"), 2: ("coin", "coins")}
+_OPTION_FMT = {0: "Option {k}:", 1: "({k})", 2: "Alternative {k} -"}
+_CHOOSE = {0: "Choose one option.", 1: "Which of the following do you choose?", 2: "Please pick one alternative."}
+_LEADS = {0: "", 1: "Consider the following situation. ", 2: "Here is a decision for you. "}
+
+
+def currency(text: str, v: int) -> str:
+    one, many = _CURRENCY[v]
+    text = re.sub(r"\bpoints\b", many, text)
+    return re.sub(r"\bpoint\b", one, text)
+
+
+def apply_variant(sc: Scenario, v: int) -> Scenario:
+    p = sc.prompt
+    if v:
+        p = re.sub(r"Option ([A-G]):", lambda m: _OPTION_FMT[v].format(k=m.group(1)), p)
+        p = p.replace(_CHOOSE[0], _CHOOSE[v])
+        p = _LEADS[v] + currency(p, v)
+    sc.prompt = p
+    sc.prompt_variant = v
+    return sc
 
 
 def validate_answer(sc: Scenario, answer) -> tuple[bool, object, str | None]:

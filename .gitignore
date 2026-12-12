@@ -2,4 +2,3 @@ __pycache__/
 .pytest_cache/
 runs/*/episodes.jsonl
 runs/*/eval/scored_episodes.csv
-manual/

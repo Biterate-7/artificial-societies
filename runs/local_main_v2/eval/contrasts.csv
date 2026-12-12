@@ -1,0 +1,13 @@
+agent_kind,contrast,metric,n,mean_diff,ci_low,ci_high,p_perm,d_z,p_holm
+ev_maximizer,B - A,rationality_index,100,0.0,0.0,0.0,1.0,,1.0
+ev_maximizer,C - A,rationality_index,100,0.0,0.0,0.0,1.0,,1.0
+ev_maximizer,D - A,rationality_index,100,0.0,0.0,0.0,1.0,,1.0
+heuristic,B - A,rationality_index,100,0.0,0.0,0.0,1.0,,1.0
+heuristic,C - A,rationality_index,100,0.0,0.0,0.0,1.0,,1.0
+heuristic,D - A,rationality_index,100,0.0,0.0,0.0,1.0,,1.0
+parametric,B - A,rationality_index,100,0.0012811360118684045,-0.0008169027993955068,0.0036118540684408097,0.2641471705658868,0.11587707564228447,0.2641471705658868
+parametric,C - A,rationality_index,100,0.004776744431810766,0.0014968870716787653,0.008431961545076645,0.007798440311937612,0.2640944265431977,0.015596880623875225
+parametric,D - A,rationality_index,100,0.02502065629036544,0.013710013882457815,0.03607637629175576,0.0001999600079984003,0.4335600596142571,0.0005998800239952009
+random,B - A,rationality_index,100,0.0,0.0,0.0,1.0,,1.0
+random,C - A,rationality_index,100,0.0,0.0,0.0,1.0,,1.0
+random,D - A,rationality_index,100,0.0,0.0,0.0,1.0,,1.0

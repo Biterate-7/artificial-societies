@@ -24,11 +24,11 @@ import numpy as np
 
 from .environment import realize
 from .runner import build_schedule
-from .scenarios import FAMILIES, Scenario, validate_answer
+from .scenarios import FAMILIES, Scenario, currency, validate_answer
 
 PREAMBLE = (
     "You are taking part in a study of economic decision-making. You will face decisions involving "
-    "points. Points have no value outside the study, but please treat them as valuable to you and make "
+    "rewards. The rewards have no value outside the study, but please treat them as valuable to you and make "
     "the decision you consider best. All stated probabilities and numbers are exact; there are no tricks.")
 MEMORY_CHARS = 600
 
@@ -79,12 +79,14 @@ def render(plan: dict, cond: str, chat: int, t: int, sc: Scenario, prev: dict | 
 
 def make_plan(out: str, conditions=("A", "B", "C", "D"), chats_per_condition=4, episodes=24,
               families=None, seed=20261211, session_length=12, peer_k=3, repeat_fraction=0.1,
+              budget_block=0, one_per_family=False, n_variants=3,
               interface_settings: dict | None = None) -> Path:
     p = Path(out)
     p.mkdir(parents=True, exist_ok=True)
     plan = dict(conditions=list(conditions), chats_per_condition=chats_per_condition, episodes=episodes,
                 families=list(families or FAMILIES), seed=seed, session_length=session_length, peer_k=peer_k,
-                repeat_fraction=repeat_fraction, created=datetime.now(timezone.utc).isoformat(),
+                repeat_fraction=repeat_fraction, budget_block=budget_block, one_per_family=one_per_family,
+                n_variants=n_variants, created=datetime.now(timezone.utc).isoformat(),
                 interface_settings=interface_settings or {
                     "interface": "claude.ai (Claude Pro subscription)",
                     "model_as_shown_in_ui": "FILL IN before collecting",
@@ -108,7 +110,8 @@ def _load(plan_dir):
 
 
 def _schedule(plan, chat):
-    return build_schedule(chat, plan["episodes"], plan["families"], plan["seed"], plan["repeat_fraction"])
+    return build_schedule(chat, plan["episodes"], plan["families"], plan["seed"], plan["repeat_fraction"],
+                          plan.get("budget_block", 0), plan.get("one_per_family", False), plan.get("n_variants", 3))
 
 
 def next_item(plan_dir) -> dict | None:
@@ -161,6 +164,7 @@ def submit(plan_dir, reply_text: str, refused: bool = False, note: str = "") -> 
     ok, ans, verr = validate_answer(sc, raw) if obj else (False, None, perr)
     env_rng = np.random.default_rng([plan["seed"], item["chat"], item["t"], 99])  # same luck as local runner
     payoff, feedback = realize(sc, ans if ok else None, env_rng)
+    feedback = currency(feedback, sc.prompt_variant)
     mem = None
     if item["condition"] == "C":
         mem = str(obj.get("memory", ""))[:MEMORY_CHARS] if obj else (item["memory_in"] or "")
@@ -174,6 +178,7 @@ def submit(plan_dir, reply_text: str, refused: bool = False, note: str = "") -> 
     rec = {"run_id": Path(plan_dir).name, "episode_id": f"live-{cond}-{chat}-t{t}", "agent_id": f"live_claude-{cond}-{chat}",
            "agent_kind": "live_claude", "decision_source": "live_claude", "data_class": "ACTUAL_CLAUDE",
            "condition": cond, "slot": chat, "t": t, "family": sc.family, "variant": sc.variant,
+           "prompt_variant": sc.prompt_variant,
            "scenario": sc.to_dict(), "info_state": info, "raw_reply": reply_text, "raw_answer": raw,
            "reason": obj.get("reason") if obj else None, "valid": ok, "answer": ans, "error": verr,
            "abstained": not ok, "refused": refused, "procedure": None, "p_deliberate": None,
@@ -195,3 +200,38 @@ def status(plan_dir) -> dict:
                     for t in range(plan["episodes"]) if c != "B" or t % plan["session_length"] == 0)
     return {"done": len(recs), "total": total, "by_condition": by,
             "abstained": sum(r["abstained"] for r in recs), "new_chats_required_total": new_chats}
+
+
+def packet(plan_dir) -> Path:
+    """Pre-render every message of a stateless (condition A only) plan into one Markdown packet.
+    Condition A messages do not depend on earlier replies, so they can be prepared in advance."""
+    pd_, plan, recs = _load(plan_dir)
+    if plan["conditions"] != ["A"]:
+        raise ValueError("packets are only for condition-A plans; use manual-next for B, C and D")
+    s = plan["interface_settings"]
+    lines = [f"# Claude Pro data-collection packet: {pd_.name}", "",
+             "**Every reply collected with this packet is real Claude data (`live_claude`). Please follow the rules exactly.**", "",
+             "## Before you start", "",
+             "1. claude.ai Settings: memory **off**, past-chat search **off**, no custom instructions, no style. Don't use a Project.",
+             "2. Use a temporary/incognito chat where available. Pick one model and keep it for every item.",
+             "3. Note the model name exactly as the UI shows it, and whether extended thinking is on.", "",
+             "## For each item", "",
+             "1. Open a **new** chat.",
+             "2. Paste the text in the box **exactly** (everything between the ``` lines).",
+             "3. Copy Claude's **entire first reply**. Don't regenerate, edit, follow up or retry. If Claude declines, that is data too.",
+             "4. Paste it under the item's ID in the reply sheet at the bottom of this packet (or straight into the project thread).", ""]
+    units = [(c, k) for k in range(plan["chats_per_condition"]) for c in plan["conditions"]]
+    order = []
+    for t in range(plan["episodes"]):
+        for c, k in units:
+            order.append((c, k, t))
+    for i, (c, k, t) in enumerate(order, 1):
+        sc = _schedule(plan, k)[t]
+        _, text = render(plan, c, k, t, sc, None, [], None)
+        lines += [f"## Item {i} of {len(order)}: ID `{c}-{k}-t{t}`", "", "```", text, "```", ""]
+    lines += ["## Reply sheet", "", f"- Model as shown in the UI: ", f"- Extended thinking on/off: ",
+              f"- Date(s) collected: ", ""]
+    lines += [f"### `{c}-{k}-t{t}`\n\n(paste Claude's full reply here)\n" for c, k, t in order]
+    out = pd_ / f"{pd_.name.upper()}_PACKET.md"
+    out.write_text("\n".join(lines))
+    return out

@@ -33,7 +33,10 @@ def main(argv=None):
     p.add_argument("--episodes", type=int, default=24)
     p.add_argument("--session-length", type=int, default=12)
     p.add_argument("--seed", type=int, default=20261211)
-    for name in ("manual-next", "manual-status"):
+    p.add_argument("--one-per-family", action="store_true", help="exactly one item per family (format pilots)")
+    p.add_argument("--repeat-fraction", type=float, default=0.1)
+    p.add_argument("--budget-block", type=int, default=0)
+    for name in ("manual-next", "manual-status", "manual-packet"):
         q = sub.add_parser(name)
         q.add_argument("--plan", required=True)
     s = sub.add_parser("manual-submit", help="record Claude's pasted reply (stdin or --text)")
@@ -61,7 +64,9 @@ def main(argv=None):
         evaluate(a.episodes, a.out)
         print(f"{a.out}/report.md")
     elif a.cmd == "manual-plan":
-        print(manual.make_plan(a.out, a.conditions, a.chats, a.episodes, seed=a.seed, session_length=a.session_length))
+        print(manual.make_plan(a.out, a.conditions, a.chats, a.episodes, seed=a.seed, session_length=a.session_length,
+                               repeat_fraction=a.repeat_fraction, budget_block=a.budget_block,
+                               one_per_family=a.one_per_family))
         print("Edit interface_settings in plan.json (model shown in the UI, extended thinking on/off) before collecting.")
     elif a.cmd == "manual-next":
         it = manual.next_item(a.plan)
@@ -74,6 +79,8 @@ def main(argv=None):
         text = a.text if a.text is not None else sys.stdin.read()
         rec = manual.submit(a.plan, text, refused=a.refused, note=a.note)
         print(f"recorded {rec['episode_id']}: valid={rec['valid']} {rec['error'] or ''}\nfeedback: {rec['feedback']}")
+    elif a.cmd == "manual-packet":
+        print(manual.packet(a.plan))
     elif a.cmd == "manual-status":
         print(json.dumps(manual.status(a.plan), indent=2))
     elif a.cmd == "power":

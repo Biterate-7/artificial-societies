@@ -1,0 +1,39 @@
+{
+  "conditions": [
+    "A"
+  ],
+  "chats_per_condition": 1,
+  "episodes": 14,
+  "families": [
+    "lottery",
+    "framing",
+    "intertemporal",
+    "budget",
+    "knapsack",
+    "portfolio",
+    "ultimatum_proposer",
+    "ultimatum_responder",
+    "bayes",
+    "lemons",
+    "effort",
+    "decoy",
+    "anchoring",
+    "sunk_cost"
+  ],
+  "seed": 20261211,
+  "session_length": 12,
+  "peer_k": 3,
+  "repeat_fraction": 0.0,
+  "budget_block": 0,
+  "one_per_family": true,
+  "n_variants": 3,
+  "created": "2026-12-12T05:22:29.946094+00:00",
+  "interface_settings": {
+    "interface": "claude.ai (Claude Pro subscription)",
+    "model_as_shown_in_ui": "FILL IN before collecting",
+    "extended_thinking": "FILL IN (on/off)",
+    "memory_and_past_chat_search": "must be OFF",
+    "project_or_custom_instructions_or_style": "must be NONE",
+    "temporary_or_incognito_chat": "recommended"
+  }
+}

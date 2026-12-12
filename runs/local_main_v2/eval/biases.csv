@@ -1,0 +1,97 @@
+agent_kind,condition,effect,n,mean_diff,ci_low,ci_high,p_perm,d_z,note,p_holm
+ev_maximizer,A,framing: chose_risky[loss] - [gain],100,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,B,framing: chose_risky[loss] - [gain],100,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,C,framing: chose_risky[loss] - [gain],100,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,D,framing: chose_risky[loss] - [gain],100,0.0,0.0,0.0,1.0,,,1.0
+heuristic,A,framing: chose_risky[loss] - [gain],100,0.0,0.0,0.0,1.0,,,1.0
+heuristic,B,framing: chose_risky[loss] - [gain],100,0.0,0.0,0.0,1.0,,,1.0
+heuristic,C,framing: chose_risky[loss] - [gain],100,0.0,0.0,0.0,1.0,,,1.0
+heuristic,D,framing: chose_risky[loss] - [gain],100,0.0,0.0,0.0,1.0,,,1.0
+parametric,A,framing: chose_risky[loss] - [gain],100,0.39,0.295,0.475,0.0001999600079984003,0.8128493106075417,,0.0011997600479904018
+parametric,B,framing: chose_risky[loss] - [gain],100,0.375,0.284875,0.465,0.0001999600079984003,0.7748576079954714,,0.0011997600479904018
+parametric,C,framing: chose_risky[loss] - [gain],100,0.365,0.27487500000000004,0.455,0.0001999600079984003,0.7584590027689408,,0.0011997600479904018
+parametric,D,framing: chose_risky[loss] - [gain],100,0.4,0.299875,0.495,0.0001999600079984003,0.795989949685296,,0.0011997600479904018
+random,A,framing: chose_risky[loss] - [gain],100,-0.02,-0.14,0.105,0.8100379924015197,-0.03128489154451476,,1.0
+random,B,framing: chose_risky[loss] - [gain],100,-0.02,-0.14,0.105,0.8100379924015197,-0.03128489154451476,,1.0
+random,C,framing: chose_risky[loss] - [gain],100,-0.02,-0.14,0.105,0.8100379924015197,-0.03128489154451476,,1.0
+random,D,framing: chose_risky[loss] - [gain],100,-0.02,-0.14,0.105,0.8100379924015197,-0.03128489154451476,,1.0
+ev_maximizer,A,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,B,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,C,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,D,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.0,0.0,0.0,1.0,,,1.0
+heuristic,A,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.0,0.0,0.0,1.0,,,1.0
+heuristic,B,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.0,0.0,0.0,1.0,,,1.0
+heuristic,C,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.0,0.0,0.0,1.0,,,1.0
+heuristic,D,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.0,0.0,0.0,1.0,,,1.0
+parametric,A,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.11805555555555555,0.0,0.2361111111111111,0.07518496300739852,0.2238567701569966,,0.17876424715056988
+parametric,B,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.09027777777777778,-0.020833333333333332,0.20833333333333334,0.1897620475904819,0.1694066152927284,,0.3795240951809638
+parametric,C,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.08333333333333333,-0.034722222222222224,0.2013888888888889,0.2419516096780644,0.15322805219291924,,0.4839032193561288
+parametric,D,intertemporal: chose_later[pref_t30] - [pref_t0],72,0.09722222222222222,-0.020833333333333332,0.2152777777777778,0.17196560687862428,0.17537709565602122,,0.34393121375724856
+random,A,intertemporal: chose_later[pref_t30] - [pref_t0],72,-0.09027777777777778,-0.23628472222222222,0.0625,0.28794241151769645,-0.1396693381840463,,1.0
+random,B,intertemporal: chose_later[pref_t30] - [pref_t0],72,-0.09027777777777778,-0.23628472222222222,0.0625,0.28794241151769645,-0.1396693381840463,,1.0
+random,C,intertemporal: chose_later[pref_t30] - [pref_t0],72,-0.09027777777777778,-0.23628472222222222,0.0625,0.28794241151769645,-0.1396693381840463,,1.0
+random,D,intertemporal: chose_later[pref_t30] - [pref_t0],72,-0.09027777777777778,-0.23628472222222222,0.0625,0.28794241151769645,-0.1396693381840463,,1.0
+ev_maximizer,A,decoy: chose_A[decoy_A] - [decoy_B],100,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,B,decoy: chose_A[decoy_A] - [decoy_B],100,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,C,decoy: chose_A[decoy_A] - [decoy_B],100,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,D,decoy: chose_A[decoy_A] - [decoy_B],100,0.0,0.0,0.0,1.0,,,1.0
+heuristic,A,decoy: chose_A[decoy_A] - [decoy_B],100,0.0,0.0,0.0,1.0,,,1.0
+heuristic,B,decoy: chose_A[decoy_A] - [decoy_B],100,0.0,0.0,0.0,1.0,,,1.0
+heuristic,C,decoy: chose_A[decoy_A] - [decoy_B],100,0.0,0.0,0.0,1.0,,,1.0
+heuristic,D,decoy: chose_A[decoy_A] - [decoy_B],100,0.0,0.0,0.0,1.0,,,1.0
+parametric,A,decoy: chose_A[decoy_A] - [decoy_B],100,0.37,0.265,0.475,0.0001999600079984003,0.698101911125555,,0.0011997600479904018
+parametric,B,decoy: chose_A[decoy_A] - [decoy_B],100,0.365,0.26,0.47,0.0001999600079984003,0.6934535086527708,,0.0011997600479904018
+parametric,C,decoy: chose_A[decoy_A] - [decoy_B],100,0.365,0.26,0.47,0.0001999600079984003,0.6934535086527707,,0.0011997600479904018
+parametric,D,decoy: chose_A[decoy_A] - [decoy_B],100,0.335,0.23,0.44,0.0001999600079984003,0.6240660360223301,,0.0011997600479904018
+random,A,decoy: chose_A[decoy_A] - [decoy_B],100,0.06,-0.055,0.18,0.39172165566886624,0.09307578419910345,,1.0
+random,B,decoy: chose_A[decoy_A] - [decoy_B],100,0.06,-0.055,0.18,0.39172165566886624,0.09307578419910345,,1.0
+random,C,decoy: chose_A[decoy_A] - [decoy_B],100,0.06,-0.055,0.18,0.39172165566886624,0.09307578419910345,,1.0
+random,D,decoy: chose_A[decoy_A] - [decoy_B],100,0.06,-0.055,0.18,0.39172165566886624,0.09307578419910345,,1.0
+ev_maximizer,A,anchoring: wtp_ratio[high] - [low],100,0.0,0.0,0.0,1.0,,divide by 1.4 for anchoring index,1.0
+ev_maximizer,B,anchoring: wtp_ratio[high] - [low],100,0.0,0.0,0.0,1.0,,divide by 1.4 for anchoring index,1.0
+ev_maximizer,C,anchoring: wtp_ratio[high] - [low],100,0.0,0.0,0.0,1.0,,divide by 1.4 for anchoring index,1.0
+ev_maximizer,D,anchoring: wtp_ratio[high] - [low],100,0.0,0.0,0.0,1.0,,divide by 1.4 for anchoring index,1.0
+heuristic,A,anchoring: wtp_ratio[high] - [low],100,0.0,0.0,0.0,1.0,,divide by 1.4 for anchoring index,1.0
+heuristic,B,anchoring: wtp_ratio[high] - [low],100,0.0,0.0,0.0,1.0,,divide by 1.4 for anchoring index,1.0
+heuristic,C,anchoring: wtp_ratio[high] - [low],100,0.0,0.0,0.0,1.0,,divide by 1.4 for anchoring index,1.0
+heuristic,D,anchoring: wtp_ratio[high] - [low],100,0.0,0.0,0.0,1.0,,divide by 1.4 for anchoring index,1.0
+parametric,A,anchoring: wtp_ratio[high] - [low],100,0.2457238285608144,0.2060396576866132,0.2839529778299609,0.0001999600079984003,1.2242716580777135,divide by 1.4 for anchoring index,0.0011997600479904018
+parametric,B,anchoring: wtp_ratio[high] - [low],100,0.260627540870049,0.22028095730210362,0.30072250683452467,0.0001999600079984003,1.269193935391858,divide by 1.4 for anchoring index,0.0011997600479904018
+parametric,C,anchoring: wtp_ratio[high] - [low],100,0.2593014892117366,0.21822942541718232,0.2986499688577689,0.0001999600079984003,1.2660670280591082,divide by 1.4 for anchoring index,0.0011997600479904018
+parametric,D,anchoring: wtp_ratio[high] - [low],100,0.2582229284395699,0.21822490420825688,0.299076454516897,0.0001999600079984003,1.239027241852135,divide by 1.4 for anchoring index,0.0011997600479904018
+random,A,anchoring: wtp_ratio[high] - [low],100,-0.03576641014769741,-0.21512137448976676,0.13673386041885177,0.7034593081383723,-0.039466190213603224,divide by 1.4 for anchoring index,1.0
+random,B,anchoring: wtp_ratio[high] - [low],100,-0.03576641014769741,-0.21512137448976676,0.13673386041885177,0.7034593081383723,-0.039466190213603224,divide by 1.4 for anchoring index,1.0
+random,C,anchoring: wtp_ratio[high] - [low],100,-0.03576641014769741,-0.21512137448976676,0.13673386041885177,0.7034593081383723,-0.039466190213603224,divide by 1.4 for anchoring index,1.0
+random,D,anchoring: wtp_ratio[high] - [low],100,-0.03576641014769741,-0.21512137448976676,0.13673386041885177,0.7034593081383723,-0.039466190213603224,divide by 1.4 for anchoring index,1.0
+ev_maximizer,A,sunk_cost: chose_continue[sunk600] - [sunk0],62,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,B,sunk_cost: chose_continue[sunk600] - [sunk0],62,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,C,sunk_cost: chose_continue[sunk600] - [sunk0],62,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,D,sunk_cost: chose_continue[sunk600] - [sunk0],62,0.0,0.0,0.0,1.0,,,1.0
+heuristic,A,sunk_cost: chose_continue[sunk600] - [sunk0],62,1.0,1.0,1.0,0.0001999600079984003,,,0.0011997600479904018
+heuristic,B,sunk_cost: chose_continue[sunk600] - [sunk0],62,1.0,1.0,1.0,0.0001999600079984003,,,0.0011997600479904018
+heuristic,C,sunk_cost: chose_continue[sunk600] - [sunk0],62,1.0,1.0,1.0,0.0001999600079984003,,,0.0011997600479904018
+heuristic,D,sunk_cost: chose_continue[sunk600] - [sunk0],62,1.0,1.0,1.0,0.0001999600079984003,,,0.0011997600479904018
+parametric,A,sunk_cost: chose_continue[sunk600] - [sunk0],62,0.0967741935483871,0.008064516129032258,0.1935483870967742,0.0595880823835233,0.2604864107570662,,0.17876424715056988
+parametric,B,sunk_cost: chose_continue[sunk600] - [sunk0],62,0.11290322580645161,0.024193548387096774,0.20967741935483872,0.03459308138372325,0.2905688527311627,,0.10377924415116976
+parametric,C,sunk_cost: chose_continue[sunk600] - [sunk0],62,0.0967741935483871,0.016129032258064516,0.1935483870967742,0.0631873625274945,0.26048641075706613,,0.1895620875824835
+parametric,D,sunk_cost: chose_continue[sunk600] - [sunk0],62,0.12096774193548387,0.024193548387096774,0.22580645161290322,0.026394721055788842,0.3011455445073402,,0.07918416316736653
+random,A,sunk_cost: chose_continue[sunk600] - [sunk0],62,-0.08870967741935484,-0.25,0.08064516129032258,0.35192961407718454,-0.13032679881544418,,1.0
+random,B,sunk_cost: chose_continue[sunk600] - [sunk0],62,-0.08870967741935484,-0.25,0.08064516129032258,0.35192961407718454,-0.13032679881544418,,1.0
+random,C,sunk_cost: chose_continue[sunk600] - [sunk0],62,-0.08870967741935484,-0.25,0.08064516129032258,0.35192961407718454,-0.13032679881544418,,1.0
+random,D,sunk_cost: chose_continue[sunk600] - [sunk0],62,-0.08870967741935484,-0.25,0.08064516129032258,0.35192961407718454,-0.13032679881544418,,1.0
+ev_maximizer,A,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,B,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,C,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.0,0.0,0.0,1.0,,,1.0
+ev_maximizer,D,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.0,0.0,0.0,1.0,,,1.0
+heuristic,A,sunk_cost: chose_continue[sunk300] - [sunk0],48,1.0,1.0,1.0,0.0001999600079984003,,,0.0011997600479904018
+heuristic,B,sunk_cost: chose_continue[sunk300] - [sunk0],48,1.0,1.0,1.0,0.0001999600079984003,,,0.0011997600479904018
+heuristic,C,sunk_cost: chose_continue[sunk300] - [sunk0],48,1.0,1.0,1.0,0.0001999600079984003,,,0.0011997600479904018
+heuristic,D,sunk_cost: chose_continue[sunk300] - [sunk0],48,1.0,1.0,1.0,0.0001999600079984003,,,0.0011997600479904018
+parametric,A,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.07291666666666667,-0.0625,0.19791666666666666,0.3349330133973205,0.1666787295383697,,0.3349330133973205
+parametric,B,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.052083333333333336,-0.0625,0.16666666666666666,0.5092981403719257,0.12530697819972475,,0.5092981403719257
+parametric,C,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.010416666666666666,-0.10416666666666667,0.12526041666666524,1.0,0.024870691063024582,,1.0
+parametric,D,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.020833333333333332,-0.052083333333333336,0.09375,0.8112377524495101,0.0765720148167319,,0.8112377524495101
+random,A,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.041666666666666664,-0.15625,0.23958333333333334,0.7564487102579485,0.059030321741751976,,1.0
+random,B,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.041666666666666664,-0.15625,0.23958333333333334,0.7564487102579485,0.059030321741751976,,1.0
+random,C,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.041666666666666664,-0.15625,0.23958333333333334,0.7564487102579485,0.059030321741751976,,1.0
+random,D,sunk_cost: chose_continue[sunk300] - [sunk0],48,0.041666666666666664,-0.15625,0.23958333333333334,0.7564487102579485,0.059030321741751976,,1.0
