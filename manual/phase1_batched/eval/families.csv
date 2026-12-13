@@ -1,0 +1,15 @@
+agent_kind,condition,family,n,efficiency,optimal,dominance,abstain
+live_claude,A,anchoring,10,,,0.0,0.0
+live_claude,A,bayes,5,0.9999998336388538,,,0.0
+live_claude,A,budget,5,0.5337767999999962,,0.0,0.0
+live_claude,A,decoy,12,,,0.0,0.0
+live_claude,A,effort,6,1.0,1.0,,0.0
+live_claude,A,framing,12,,,,0.0
+live_claude,A,intertemporal,9,1.0,1.0,0.0,0.0
+live_claude,A,knapsack,4,1.0,1.0,0.0,0.0
+live_claude,A,lemons,4,1.0,1.0,,0.0
+live_claude,A,lottery,4,0.75,0.75,,0.0
+live_claude,A,portfolio,5,0.3300000000000011,1.0,0.0,0.0
+live_claude,A,sunk_cost,11,1.0,1.0,,0.0
+live_claude,A,ultimatum_proposer,5,1.0,1.0,,0.0
+live_claude,A,ultimatum_responder,4,1.0,1.0,0.0,0.0

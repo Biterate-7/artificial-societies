@@ -1,0 +1,2 @@
+agent_kind,condition,n_agents,test_retest,ci
+live_claude,A,4,0.975107375,"[0.937, 1.000]"
