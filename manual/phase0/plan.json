@@ -30,12 +30,13 @@
   "created": "2026-12-12T05:22:29.946094+00:00",
   "interface_settings": {
     "interface": "claude.ai (Claude Pro subscription)",
-    "model_as_shown_in_ui": "UNCONFIRMED (asked 2026-12-13; coordinator had advised claude.ai default model)",
-    "extended_thinking": "UNCONFIRMED (coordinator had advised off)",
+    "model_as_shown_in_ui": "Opus 5.5",
+    "extended_thinking": "off",
     "memory_and_past_chat_search": "must be OFF",
     "project_or_custom_instructions_or_style": "must be NONE",
     "temporary_or_incognito_chat": "recommended",
-    "collection_note": "14 replies supplied by the person in one text file on 2026-12-13; transcribed verbatim"
+    "collection_note": "14 replies supplied by the person in one text file on 2026-12-13; transcribed verbatim",
+    "metadata_confirmed": "by Ayaan Viswanathan in the project thread, 2026-12-13T10:19Z"
   },
   "generated_with": "artsoc v0.2, commit 1af47f2 (scenario generator changed in v0.3; the stored scenario dicts in live_episodes.jsonl are authoritative)"
 }

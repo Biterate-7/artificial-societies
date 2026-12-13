@@ -2,7 +2,7 @@
 
 **Data class: ACTUAL_CLAUDE (`live_claude`).** There are 14 decisions, one per scenario family, all in condition A (a new chat each). Ayaan collected them in Claude Pro on or before 2026-12-13, and they were transcribed verbatim from the text file Ayaan supplied (`live_episodes.jsonl`). Scenarios were generated with artsoc v0.2 (commit 1af47f2).
 
-**Metadata still open:** the model as shown in the UI and the extended-thinking setting are not yet confirmed. The coordinator had advised the claude.ai default model with thinking off. Both fields read UNCONFIRMED in `plan.json` until Ayaan confirms them.
+**Interface:** claude.ai, model **Opus 5.5** (as shown in the UI), extended thinking **off**. Ayaan confirmed both on 2026-12-13, and they are recorded in `plan.json` and on every record.
 
 **This is a format pilot, not an experiment.** With one item per family, nothing below supports an inferential claim about Claude. The observations are descriptive and serve only to improve the design.
 
