@@ -1,0 +1,2 @@
+agent_kind,condition,n,mean_diff,ci_low,ci_high,p_perm,d_z
+live_claude,A,1,,,,,

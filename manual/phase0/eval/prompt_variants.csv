@@ -1,0 +1,4 @@
+agent_kind,condition,prompt_variant,mean_eff,n_agents,diff_vs_v0,ci_low,ci_high,p_perm
+live_claude,A,0,0.999999999409049,1,,,,
+live_claude,A,1,0.7279832000000007,1,,,,
+live_claude,A,2,1.0,1,,,,

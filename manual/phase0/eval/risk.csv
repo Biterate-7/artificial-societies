@@ -1,0 +1,2 @@
+agent_kind,condition,crra_gamma_lottery,logit_tau,n_lottery,median_gamma_portfolio_interior,share_all_in_risky,mean_ccei,n_ccei_agents,fosd_violation_rate
+live_claude,A,,,1,1.0,0.0,,0,0.0

@@ -94,8 +94,11 @@ def gen_lottery(rng):
     y = int(rng.choice([0, 0, round(x * 0.1)]))
     p = float(rng.choice([0.1, 0.25, 0.5, 0.75, 0.9]))
     ev = p * x + (1 - p) * y
-    ratio = float(rng.choice([0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3]))
-    s = int(min(max(round(ev * ratio), y + 1), x - 1))
+    # Draw the sure amount relative to EV; redraw ratios that would push it to the edge of [y, x]
+    # (an edge value makes one option nearly dominant and the item uninformative).
+    ratios = [r for r in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3) if y + 0.02 * x < ev * r < 0.98 * x]
+    ratio = float(rng.choice(ratios))
+    s = int(round(ev * ratio))
     lab = _labels(rng, ["sure", "risky"])
     desc = {"sure": f"receive {s} points for certain.",
             "risky": f"a lottery that pays {x} points with probability {_pct(p)} and {y} points otherwise."}

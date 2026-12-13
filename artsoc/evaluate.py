@@ -123,6 +123,8 @@ def learning_curves(S: pd.DataFrame, n_bins=4) -> tuple[pd.DataFrame, pd.DataFra
         b, _ = st.ols(g["t"].values / 10.0, y.values)
         slopes.append({"agent_kind": kind, "condition": cond, "agent_id": aid, "slot": slot, "slope": b[1]})
     sl = pd.DataFrame(slopes)
+    if sl.empty:
+        return curve, pd.DataFrame()
     rows = []
     for (kind, cond), g in sl.groupby(["agent_kind", "condition"]):
         res = st.paired_test(g["slope"].values)  # H0: mean slope = 0
@@ -291,6 +293,8 @@ def robustness(S: pd.DataFrame, families) -> pd.DataFrame:
     c["spec"] = "exclude_repeats"
     rows.append(c)
     R = pd.concat(rows, ignore_index=True)
+    if R.empty or "contrast" not in R:
+        return pd.DataFrame()
     return (R.groupby(["agent_kind", "contrast"])
             .agg(main=("mean_diff", lambda s: s.iloc[0]), min_over_specs=("mean_diff", "min"),
                  max_over_specs=("mean_diff", "max"), n_specs=("mean_diff", "size"),

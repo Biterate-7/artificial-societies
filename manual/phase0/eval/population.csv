@@ -1,0 +1,2 @@
+agent_kind,condition,n_agents,rationality_index,rationality_index_ci,optimal_rate,optimal_rate_ci,dominance_rate,dominance_rate_ci,norm_payoff,norm_payoff_ci,abstain_rate,abstain_rate_ci
+live_claude,A,1,0.876355999838832,"[nan, nan]",1.0,"[nan, nan]",0.0,"[nan, nan]",,"[nan, nan]",0.0,"[nan, nan]"

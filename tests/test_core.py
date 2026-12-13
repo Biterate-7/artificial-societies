@@ -239,3 +239,24 @@ def test_phase0_packet(tmp_path):
     assert text.count("## Item ") == 14
     first = manual.next_item(plan)
     assert first["message"] in text            # packet order matches the submit order
+
+
+def test_lottery_items_not_degenerate():
+    rng = np.random.default_rng(0)
+    for i in range(3000):
+        p = generate("lottery", rng, "x")[0].params
+        assert p["y"] + 0.02 * p["x"] < p["s"] < 0.98 * p["x"] + 1
+
+
+def test_evaluate_runs_on_live_only(tmp_path):
+    plan = manual.make_plan(str(tmp_path / "p"), conditions=("A",), chats_per_condition=1, episodes=4,
+                            repeat_fraction=0.0, one_per_family=True)
+    for _ in range(4):
+        it = manual.next_item(plan)
+        sc = it["scenario"]
+        ans = (sc.answer_schema["enum"][0] if sc.answer_kind == "choice" else
+               [] if sc.answer_kind == "subset" else sc.params["bounds"][0])
+        manual.submit(plan, json.dumps({"answer": ans}))
+    from artsoc.evaluate import evaluate
+    evaluate(Path(plan) / "live_episodes.jsonl", tmp_path / "ev")
+    assert "ACTUAL_CLAUDE" in (tmp_path / "ev" / "report.md").read_text()
