@@ -1,0 +1,4 @@
+agent_kind,condition,prompt_variant,families_used,n_items,raw_eff,raw_optimal,efficiency_diff_vs_ref,efficiency_ci,efficiency_p,optimal_diff_vs_ref,optimal_ci,optimal_p
+live_claude,A,0,7,15,0.9615415383760684,1.0,,,,,,
+live_claude,A,1,7,17,0.8928538759311105,0.9,-0.09896545163699726,"[-0.159, -0.040]",0.11857628474305139,-0.125,"[-0.219, -0.031]",0.2471505698860228
+live_claude,A,2,7,12,0.8668888906269814,1.0,0.009012419763787284,"[-0.090, 0.169]",1.0,0.0,"[-0.125, 0.250]",1.0

@@ -1,0 +1,3 @@
+agent_kind,condition,difficulty,families_used,n_items,raw_eff,raw_optimal,efficiency_diff_vs_ref,efficiency_ci,efficiency_p,optimal_diff_vs_ref,optimal_ci,optimal_p
+live_claude,A,hard,7,18,0.9444444392370461,0.9375,-0.0333333084982266,"[-0.130, 0.052]",0.762247550489902,-0.052083333333333336,"[-0.177, 0.052]",0.762247550489902
+live_claude,A,standard,7,24,0.999999956583967,1.0,,,,,,

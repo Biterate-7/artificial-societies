@@ -1,0 +1,7 @@
+agent_kind,condition,effect,n,mean_diff,ci_low,ci_high,p_perm,d_z,note,p_holm
+live_claude,A,framing: chose_risky[loss] - [gain],4,0.0,0.0,0.0,1.0,,,1.0
+live_claude,A,intertemporal: chose_later[pref_t30] - [pref_t0],3,-0.6666666666666666,-1.0,0.0,0.49510097980403917,-1.1547005383792512,,1.0
+live_claude,A,decoy: chose_A[decoy_A] - [decoy_B],4,0.75,0.25,1.0,0.2471505698860228,1.5,,1.0
+live_claude,A,anchoring: wtp_ratio[high] - [low],4,-0.0427335229966809,-0.08333333333333337,-0.0021337126600284306,0.23155368926214756,-0.903094059328111,divide by 1.4 for anchoring index,1.0
+live_claude,A,sunk_cost: chose_continue[sunk600] - [sunk0],3,0.0,0.0,0.0,1.0,,,1.0
+live_claude,A,sunk_cost: chose_continue[sunk300] - [sunk0],1,,,,,,,

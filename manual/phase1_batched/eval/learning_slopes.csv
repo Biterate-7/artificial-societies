@@ -1,0 +1,2 @@
+agent_kind,condition,mean_slope_per10,ci_low,ci_high,p_perm,n
+live_claude,A,0.0004537164344042358,0.0,0.0013611493032127074,1.0,4
