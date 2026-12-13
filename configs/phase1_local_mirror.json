@@ -1,0 +1,3 @@
+{"run_id": "phase1_local_mirror", "seed": 20261211, "n_slots": 4, "episodes_per_agent": 24,
+ "agent_kinds": ["parametric", "heuristic", "ev_maximizer", "random"], "conditions": ["A"],
+ "repeat_fraction": 0.1, "budget_block": 0, "n_variants": 3, "difficulty": "mixed", "out_dir": "runs"}

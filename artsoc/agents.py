@@ -161,11 +161,11 @@ def normative_action(sc: Scenario, rng, gamma=0.0):
     if f == "ultimatum_responder":
         return _role_to_label(p, "accept")
     if f == "bayes":
-        return float(nv.bayes_posterior(p["prior"], p["sens"], p["fpr"], p["signal"]))
+        return float(nv.posterior_from_params(p))
     if f == "lemons":
         return float(nv._lemons_profile(p["Q"], p["k"])[1])
     if f == "effort":
-        return float(min(p["r"] * p["k"], 100))
+        return nv.effort_optimum(p)
     if f == "decoy":
         # undominated option with the better quality-per-price (a deterministic, context-free rule)
         cands = {r: v for r, v in p["products"].items() if not r.startswith("decoy")}
@@ -296,7 +296,7 @@ class ParametricAgent:
             u = {"accept": share - thr, "reject": 0.0}
             return _softmax_pick(rng, labels, [u[p["labels"][l]] + pos(l) for l in labels], t.tau)
         if f == "bayes":
-            post = nv.bayes_posterior(p["prior"], p["sens"], p["fpr"], p["signal"])
+            post = nv.posterior_from_params(p)
             lpo = math.log(p["prior"] / (1 - p["prior"]))
             llr = math.log(post / (1 - post)) - lpo
             z = t.w_prior * lpo + t.w_lr * llr + rng.normal(0, 0.3)
@@ -305,7 +305,7 @@ class ParametricAgent:
             naive = min(p["Q"], p["k"] * p["Q"] / 2)
             return float(min(max(naive * rng.lognormal(0, t.num_noise), 0), p["Q"]))
         if f == "effort":
-            e = 0.8 * min(p["r"] * p["k"], 100) + 0.2 * 50
+            e = 0.8 * nv.effort_optimum(p) + 0.2 * 50
             return float(min(max(e * rng.lognormal(0, t.num_noise), 0), 100))
         if f == "decoy":
             prods = p["products"]

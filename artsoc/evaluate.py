@@ -257,23 +257,46 @@ def family_table(S: pd.DataFrame) -> pd.DataFrame:
             .reset_index())
 
 
-def prompt_variant_sensitivity(S: pd.DataFrame) -> pd.DataFrame:
-    """Efficiency by paraphrase template: per-agent means, then paired tests of each variant vs variant 0.
-    Within an agent, items are randomly assigned to templates, so differences estimate wording effects."""
-    if "prompt_variant" not in S:
+def factor_sensitivity(S: pd.DataFrame, col: str, ref) -> pd.DataFrame:
+    """Effect of a within-agent design factor (template, difficulty tier, response format).
+
+    Only families observed at every level of the factor are used, and outcomes are demeaned by
+    family within each population, so differences in family mix across levels cannot masquerade as
+    a factor effect. Reports family-demeaned efficiency and optimal-choice rate per level, and paired
+    (per-agent) differences against ``ref``. Note: normalised efficiency depends on how bad the worst
+    available action is (e.g. larger knapsacks have worse worst subsets), so for difficulty the
+    optimal-choice rate is the cleaner outcome.
+    """
+    if col not in S or S[col].isna().all():
         return pd.DataFrame()
-    d = S.dropna(subset=["efficiency"])
+    d = S.dropna(subset=[col]).copy()
     rows = []
     for (kind, cond), g in d.groupby(["agent_kind", "condition"]):
-        per = g.pivot_table(index="agent_id", columns="prompt_variant", values="efficiency", aggfunc="mean")
-        for v in per.columns:
-            row = {"agent_kind": kind, "condition": cond, "prompt_variant": int(v), "mean_eff": per[v].mean(),
-                   "n_agents": int(per[v].notna().sum())}
-            if v != 0 and 0 in per:
-                res = st.paired_test((per[v] - per[0]).dropna().values)
-                row.update(diff_vs_v0=res["mean_diff"], ci_low=res["ci_low"], ci_high=res["ci_high"], p_perm=res["p_perm"])
+        levels = sorted(g[col].unique(), key=str)
+        fams = [f for f, h in g.groupby("family") if set(h[col].unique()) == set(levels)]
+        g = g[g["family"].isin(fams)].copy()
+        if g.empty:
+            continue
+        for m in ("efficiency", "optimal"):
+            g[m + "_dm"] = g[m] - g.groupby("family")[m].transform("mean")
+        per = {m: g.pivot_table(index="agent_id", columns=col, values=m + "_dm", aggfunc="mean")
+               for m in ("efficiency", "optimal")}
+        for v in levels:
+            gv = g[g[col] == v]
+            row = {"agent_kind": kind, "condition": cond, col: v, "families_used": len(fams),
+                   "n_items": len(gv), "raw_eff": gv["efficiency"].mean(), "raw_optimal": gv["optimal"].mean()}
+            for m, P in per.items():
+                if v != ref and ref in P and v in P:
+                    res = st.paired_test((P[v] - P[ref]).dropna().values)
+                    row[f"{m}_diff_vs_ref"] = res["mean_diff"]
+                    row[f"{m}_ci"] = f"[{res['ci_low']:.3f}, {res['ci_high']:.3f}]"
+                    row[f"{m}_p"] = res["p_perm"]
             rows.append(row)
     return pd.DataFrame(rows)
+
+
+def prompt_variant_sensitivity(S: pd.DataFrame) -> pd.DataFrame:
+    return factor_sensitivity(S, "prompt_variant", 0)
 
 
 # ------------------------------ robustness --------------------------------- #
@@ -340,6 +363,8 @@ def evaluate(paths, out_dir) -> dict:
         "families": family_table(S),
         "robustness": robustness(S, families),
         "prompt_variants": prompt_variant_sensitivity(S),
+        "difficulty": factor_sensitivity(S, "difficulty", "standard"),
+        "response_format": factor_sensitivity(S, "response_format", "reason"),
     }
     for k, v in tables.items():
         v.to_csv(out / f"{k}.csv", index=False)
@@ -361,7 +386,9 @@ def evaluate(paths, out_dir) -> dict:
               "risk": "Risk preferences and revealed-preference consistency",
               "calibration": "Probability calibration (Bayesian updating task)",
               "robustness": "Robustness of condition contrasts across analysis specifications",
-              "prompt_variants": "Wording sensitivity: efficiency by paraphrase template (vs template 0)"}
+              "prompt_variants": "Wording sensitivity: efficiency by paraphrase template (vs template 0)",
+              "difficulty": "Difficulty tiers: efficiency on standard vs hard items (families with an optimum)",
+              "response_format": "Response format: answer with a one-sentence reason vs answer only (live data)"}
     for k, title in titles.items():
         md.append(f"\n## {title}\n\n" + _md(tables[k]))
     (out / "report.md").write_text("\n".join(md))

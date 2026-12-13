@@ -1,0 +1,13 @@
+agent_kind,contrast,main,min_over_specs,max_over_specs,n_specs,share_specs_p_lt_05
+ev_maximizer,B - A,0.0,0.0,0.0,17,0.0
+ev_maximizer,C - A,0.0,0.0,0.0,17,0.0
+ev_maximizer,D - A,0.0,0.0,0.0,17,0.0
+heuristic,B - A,0.0,0.0,0.0,17,0.0
+heuristic,C - A,0.0,0.0,0.0,17,0.0
+heuristic,D - A,0.0,0.0,0.0,17,0.0
+parametric,B - A,0.0025133571622989637,0.0002660041429241167,0.0039214946457797484,17,0.0
+parametric,C - A,0.004439537438184736,0.002266062473937196,0.005592671494272844,17,0.0
+parametric,D - A,0.036274156561223195,0.030685726968481045,0.04036962718779815,17,1.0
+random,B - A,0.0,0.0,0.0,17,0.0
+random,C - A,0.0,0.0,0.0,17,0.0
+random,D - A,0.0,0.0,0.0,17,0.0

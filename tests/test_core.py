@@ -260,3 +260,58 @@ def test_evaluate_runs_on_live_only(tmp_path):
     from artsoc.evaluate import evaluate
     evaluate(Path(plan) / "live_episodes.jsonl", tmp_path / "ev")
     assert "ACTUAL_CLAUDE" in (tmp_path / "ev" / "report.md").read_text()
+
+
+# ------------------------------ v0.4 additions ------------------------------ #
+
+from artsoc.scenarios import HARD_FAMILIES
+
+
+@pytest.mark.parametrize("fam", HARD_FAMILIES)
+def test_hard_items_valid_and_benchmark_optimal(fam):
+    rng = np.random.default_rng(11)
+    for k in range(40):
+        for sc in generate(fam, rng, f"h{k}", hard=True):
+            assert sc.difficulty == "hard"
+            a = EVMaximizer(0).decide(sc, {})[0]
+            ok, ans, err = validate_answer(sc, a)
+            assert ok, err
+            m = nv.score_episode(sc.family, sc.variant, sc.params, ans, sc.hidden)
+            assert m["optimal"] in (None, 1)
+            if m["efficiency"] is not None:
+                assert m["efficiency"] > 0.999
+
+
+def test_two_test_bayes_matches_joint_enumeration():
+    p = dict(prior=0.15, sens=0.85, fpr=0.25, signal=1, sens2=0.7, fpr2=0.12, signal2=0)
+    num = p["prior"] * p["sens"] * (1 - p["sens2"])
+    den = num + (1 - p["prior"]) * p["fpr"] * (1 - p["fpr2"])
+    assert nv.posterior_from_params(p) == pytest.approx(num / den)
+
+
+def test_cubic_effort_optimum():
+    p = dict(w0=0, r=1.5, c=4000, cost="cubic")
+    grid = np.linspace(0, 100, 100001)
+    assert nv.effort_optimum(p) == pytest.approx(grid[np.argmax([nv.effort_utility(e, p) for e in grid[::10]]) * 10], abs=0.05)
+
+
+def test_mixed_difficulty_balanced():
+    s = build_schedule(2, 60, FAMILIES, 3, 0.0, difficulty="mixed")
+    cap = Counter(x.difficulty for x in s if x.family in HARD_FAMILIES)
+    assert cap["hard"] > 0 and cap["standard"] > 0 and abs(cap["hard"] - cap["standard"]) <= 6
+    assert all(x.difficulty == "standard" for x in s if x.family not in HARD_FAMILIES)
+
+
+def test_response_format_factor(tmp_path):
+    plan = manual.make_plan(str(tmp_path / "rf"), conditions=("A", "B"), chats_per_condition=2, episodes=4,
+                            session_length=4, reason_factor="both")
+    seen = {}
+    for _ in range(16):
+        it = manual.next_item(plan)
+        seen.setdefault((it["condition"], it["chat"]), set()).add(it["response_format"])
+        if it["response_format"] == "answer_only":
+            assert '"reason"' not in it["message"] and "Give no explanation." in it["message"]
+        manual.submit(plan, json.dumps({"answer": None}))
+    assert seen[("A", 0)] == {"reason", "answer_only"}               # alternates within A chats
+    assert all(len(v) == 1 for (c, _), v in seen.items() if c == "B")  # constant within a B conversation
+    assert seen[("B", 0)] != seen[("B", 1)]

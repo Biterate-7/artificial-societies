@@ -1,6 +1,6 @@
-# Artificial Societies: experimental design v0.2 (Parts II, III and V)
+# Artificial Societies: experimental design v0.4 (Parts II, III and V)
 
-Status: draft for review, v0.1 2026-12-11, v0.2 2026-12-12 (budget blocks, paraphrase templates, format-check pilot). Scope: individual decision experiments (Part II), learning conditions A–D (Part III), and the evaluation engine (Part V). Multi-agent societies (Part IV) come later and reuse the same scenario, logging and evaluation layers.
+Status: draft for review, v0.1 2026-12-11, v0.2 2026-12-12 (budget blocks, paraphrase templates, format-check pilot), v0.3–v0.4 2026-12-13 (Phase 0 data; difficulty tiers; reason vs answer-only factor). Scope: individual decision experiments (Part II), learning conditions A–D (Part III), and the evaluation engine (Part V). Multi-agent societies (Part IV) come later and reuse the same scenario, logging and evaluation layers.
 
 ## 0. Constraints that shape the design
 
@@ -44,6 +44,23 @@ There are 14 procedurally generated families. Every scenario is defined by numer
 **Budget blocks (v0.2).** Each local agent gets at least `budget_block` = 10 budget problems, so the GARP/CCEI test has power. Live plans default to 0, because 10 of 24 items would crowd out the other families; a dedicated live GARP block can be planned separately.
 
 **Paraphrase templates (v0.2).** There are 3 surface templates (`prompt_variant` 0–2). They change the currency word (points, credits, coins), the way options are listed ("Option A:", "(A)", "Alternative A -"), the instruction sentence and a short lead-in. They never change a number, an option label or the answer format, and a test checks this. Templates are assigned round-robin over item groups, so they are balanced within every agent, and all members of a matched pair share one template, so wording cannot confound a bias contrast. Feedback text uses the same currency word as its item, and the live preamble speaks of neutral "rewards". The evaluator reports efficiency by template and paired differences against template 0. Local agents do not read the text, so for them that table is a null check; on live Claude data it measures wording sensitivity.
+
+**Difficulty tiers (v0.4).** Phase 0 showed a ceiling: Opus 5.5 chose the optimum on all 10 items that have one. Eight families now have a *hard* tier with the same structure and benchmark logic, made harder by closer options, non-round numbers, more alternatives or an extra inference step:
+
+- lottery: EV ratio 0.92–1.08 and non-round probabilities
+- intertemporal: the implied rate within ±2 percentage points of the market rate
+- knapsack: 10–12 projects
+- ultimatum proposer: 11 offer levels
+- Bayes: two conditionally independent tests
+- lemons: k = 1.9 / 2.1 / 2.3, around the k = 2 threshold
+- effort: cubic cost
+- sunk cost: EV gaps of ±3–6%
+
+With `difficulty="mixed"`, tiers alternate over the hard-capable item groups, so each agent sees both. Because normalised efficiency depends on how bad the worst option is (a 12-project knapsack has a much worse worst subset), **the optimal-choice rate is the primary outcome for difficulty contrasts**.
+
+**Response format factor (v0.4, live only).** With `reason_factor="both"`, each item asks either for the answer plus one sentence of reasoning or for the answer only ("Give no explanation."). The format alternates by item within a condition-A chat, and by chat in condition B, because a conversation cannot switch format. This tests whether asking for a reason itself raises measured rationality (Phase 0, observation 3). Extended thinking stays off throughout, so the visible reason is the only elicited reasoning.
+
+**Factor tables.** For each within-agent factor (template, difficulty, response format), the evaluator keeps only the families observed at every level and demeans outcomes by family, so a difference in family mix between levels cannot pass for a factor effect. It then tests per-agent paired differences. An earlier version did not restrict families, and the local v3 run showed a spurious "hard items are easier" effect caused purely by composition. That was fixed before any live data were analysed.
 
 **Ex-ante scoring.** Rationality is scored before chance resolves, so luck does not enter it. The environment still draws outcomes with its own seeded RNG and pays realised points. Those payoffs are the feedback signal for conditions B–D.
 
@@ -138,8 +155,14 @@ These are properties of the local agents and of the pipeline, not findings about
 
 1. ~~Budget blocks for a powered GARP test.~~ Done in v0.2.
 2. ~~Paraphrase templates.~~ Done in v0.2 (surface paraphrases; deeper per-family rewordings remain possible).
-3. **Phase 0 format check: ready for you to run.** 14 live items, one per family, condition A, templates rotating. Packet: `manual/phase0/PHASE0_PACKET.md`.
+3. ~~Phase 0 format check.~~ Done 2026-12-13 (see `manual/phase0/PHASE0_RESULTS.md`).
+3a. **Phase 1: ready to run.** Condition A, 4 chats × 24 = 96 items in 96 new chats, with difficulty mixed (18 hard items) and response format balanced (48/48). Templates rotate, 8 items are exact repeats and 48 are pair members. Packet: `manual/phase1/PHASE1_PACKET.md`. A local mirror run (`configs/phase1_local_mirror.json`) uses identical items and chance draws, so Live vs Local can be compared item by item; a check confirms the items match.
 4. Build the Authored-strategy pipeline run: prompt in `docs/AUTHORED_STRATEGY_PROMPT.md`, compared with Live on the same items (RQ8).
 5. Part IV: public-goods, common-pool and trust games on the same logging and evaluation layers, with zero-intelligence and Erev–Roth/EWA baselines.
 
 **Open option for you to decide.** Claude Code's non-interactive mode can run under a Pro subscription without an API key. It could automate B, C and D within your plan's limits. It would bring Claude Code's own system prompt into every decision and use up your shared usage allowance, so I have not used it. Before anyone does, check the subscription terms and limits.
+
+
+## 8. Local run v3 (SIMULATED): difficulty tier check
+
+`runs/local_main_v3`: 64,000 episodes, mixed tiers. Using the family-restricted, family-demeaned table, hard items lower the parametric agents' optimal-choice rate by 0.051 [0.004, 0.096] (p = .037), with efficiency unchanged (−0.008, p = .60). For the EV maximiser the difference is 0, and for random agents it is +0.012 (p = .59). So the hard tier is harder for an agent that optimises with noise, which is the case it is meant to discriminate. Condition contrasts for the parametric agents stay qualitatively the same (D − A = +0.036, Holm p < .001; B and C are not significant). CCEI is 0.896 for random agents and 0.999 for parametric agents.

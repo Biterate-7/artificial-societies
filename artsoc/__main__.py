@@ -36,6 +36,8 @@ def main(argv=None):
     p.add_argument("--one-per-family", action="store_true", help="exactly one item per family (format pilots)")
     p.add_argument("--repeat-fraction", type=float, default=0.1)
     p.add_argument("--budget-block", type=int, default=0)
+    p.add_argument("--difficulty", choices=["standard", "hard", "mixed"], default="standard")
+    p.add_argument("--reason-factor", choices=["reason", "answer_only", "both"], default="reason")
     for name in ("manual-next", "manual-status", "manual-packet"):
         q = sub.add_parser(name)
         q.add_argument("--plan", required=True)
@@ -66,7 +68,8 @@ def main(argv=None):
     elif a.cmd == "manual-plan":
         print(manual.make_plan(a.out, a.conditions, a.chats, a.episodes, seed=a.seed, session_length=a.session_length,
                                repeat_fraction=a.repeat_fraction, budget_block=a.budget_block,
-                               one_per_family=a.one_per_family))
+                               one_per_family=a.one_per_family, difficulty=a.difficulty,
+                               reason_factor=a.reason_factor))
         print("Edit interface_settings in plan.json (model shown in the UI, extended thinking on/off) before collecting.")
     elif a.cmd == "manual-next":
         it = manual.next_item(a.plan)

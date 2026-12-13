@@ -33,7 +33,7 @@ PREAMBLE = (
 MEMORY_CHARS = 600
 
 
-def _format_hint(sc: Scenario, condition: str) -> str:
+def _format_hint(sc: Scenario, condition: str, fmt: str = "reason") -> str:
     if sc.answer_kind == "choice":
         opts = ", ".join(f'"{o}"' for o in sc.answer_schema["enum"])
         a = f'"answer" must be one of {opts}'
@@ -41,14 +41,15 @@ def _format_hint(sc: Scenario, condition: str) -> str:
         a = '"answer" must be a single number'
     else:
         a = '"answer" must be a list of project ids, for example ["P1", "P3"] (or [] for none)'
-    fields = '{"answer": ..., "reason": "<one short sentence>"'
+    fields = '{"answer": ...' if fmt == "answer_only" else '{"answer": ..., "reason": "<one short sentence>"'
     if condition == "C":
         fields += f', "memory": "<notes for your future self, max {MEMORY_CHARS} characters>"'
-    return f"Reply with only a JSON object of the form {fields}}}. {a}."
+    tail = " Give no explanation." if fmt == "answer_only" else ""
+    return f"Reply with only a JSON object of the form {fields}}}. {a}.{tail}"
 
 
 def render(plan: dict, cond: str, chat: int, t: int, sc: Scenario, prev: dict | None, peers: list,
-           memory: str | None) -> tuple[str, str]:
+           memory: str | None, fmt: str = "reason") -> tuple[str, str]:
     """Return (where_to_paste, message_text) for one episode."""
     parts = []
     if cond == "B":
@@ -73,20 +74,20 @@ def render(plan: dict, cond: str, chat: int, t: int, sc: Scenario, prev: dict | 
             else:
                 parts.append("Observations of other participants: none available yet.")
     parts.append("Decision:\n" + sc.prompt)
-    parts.append(_format_hint(sc, cond))
+    parts.append(_format_hint(sc, cond, fmt))
     return where, "\n\n".join(parts)
 
 
 def make_plan(out: str, conditions=("A", "B", "C", "D"), chats_per_condition=4, episodes=24,
               families=None, seed=20261211, session_length=12, peer_k=3, repeat_fraction=0.1,
-              budget_block=0, one_per_family=False, n_variants=3,
+              budget_block=0, one_per_family=False, n_variants=3, difficulty="standard", reason_factor="reason",
               interface_settings: dict | None = None) -> Path:
     p = Path(out)
     p.mkdir(parents=True, exist_ok=True)
     plan = dict(conditions=list(conditions), chats_per_condition=chats_per_condition, episodes=episodes,
                 families=list(families or FAMILIES), seed=seed, session_length=session_length, peer_k=peer_k,
                 repeat_fraction=repeat_fraction, budget_block=budget_block, one_per_family=one_per_family,
-                n_variants=n_variants, created=datetime.now(timezone.utc).isoformat(),
+                n_variants=n_variants, difficulty=difficulty, reason_factor=reason_factor, created=datetime.now(timezone.utc).isoformat(),
                 interface_settings=interface_settings or {
                     "interface": "claude.ai (Claude Pro subscription)",
                     "model_as_shown_in_ui": "FILL IN before collecting",
@@ -111,7 +112,19 @@ def _load(plan_dir):
 
 def _schedule(plan, chat):
     return build_schedule(chat, plan["episodes"], plan["families"], plan["seed"], plan["repeat_fraction"],
-                          plan.get("budget_block", 0), plan.get("one_per_family", False), plan.get("n_variants", 3))
+                          plan.get("budget_block", 0), plan.get("one_per_family", False), plan.get("n_variants", 3),
+                          plan.get("difficulty", "standard"))
+
+
+def response_format(plan, cond, chat, t) -> str:
+    """'reason' (answer + one-sentence reason) or 'answer_only'. With reason_factor='both' the format
+    alternates by item within a chat (balanced, independent of item content); a condition-B chat is one
+    conversation, so there the whole chat keeps one format and chats alternate."""
+    rf = plan.get("reason_factor", "reason")
+    if rf != "both":
+        return rf
+    k = chat if cond == "B" else t + chat
+    return "reason" if k % 2 == 0 else "answer_only"
 
 
 def next_item(plan_dir) -> dict | None:
@@ -135,8 +148,9 @@ def next_item(plan_dir) -> dict | None:
     if cond == "D":
         pool = [r for r in recs if r["condition"] == "D" and r["slot"] != chat and r["t"] < t and r["valid"]]
         peers = [r for r in pool if r["family"] == sc.family][-plan["peer_k"]:]
-    where, text = render(plan, cond, chat, t, sc, prev, peers, memory)
-    return {"condition": cond, "chat": chat, "t": t, "where": where, "label": f"{cond}-{chat}",
+    fmt = response_format(plan, cond, chat, t)
+    where, text = render(plan, cond, chat, t, sc, prev, peers, memory, fmt)
+    return {"condition": cond, "chat": chat, "t": t, "where": where, "label": f"{cond}-{chat}", "response_format": fmt,
             "scenario": sc, "message": text, "peer_episode_ids": [p["episode_id"] for p in peers],
             "memory_in": memory, "context_episode_ids": [r["episode_id"] for r in own
                                                          if cond == "B" and r["t"] // plan["session_length"] == t // plan["session_length"]]}
@@ -178,7 +192,7 @@ def submit(plan_dir, reply_text: str, refused: bool = False, note: str = "") -> 
     rec = {"run_id": Path(plan_dir).name, "episode_id": f"live-{cond}-{chat}-t{t}", "agent_id": f"live_claude-{cond}-{chat}",
            "agent_kind": "live_claude", "decision_source": "live_claude", "data_class": "ACTUAL_CLAUDE",
            "condition": cond, "slot": chat, "t": t, "family": sc.family, "variant": sc.variant,
-           "prompt_variant": sc.prompt_variant,
+           "prompt_variant": sc.prompt_variant, "difficulty": sc.difficulty, "response_format": item["response_format"],
            "scenario": sc.to_dict(), "info_state": info, "raw_reply": reply_text, "raw_answer": raw,
            "reason": obj.get("reason") if obj else None, "valid": ok, "answer": ans, "error": verr,
            "abstained": not ok, "refused": refused, "procedure": None, "p_deliberate": None,
@@ -227,7 +241,7 @@ def packet(plan_dir) -> Path:
             order.append((c, k, t))
     for i, (c, k, t) in enumerate(order, 1):
         sc = _schedule(plan, k)[t]
-        _, text = render(plan, c, k, t, sc, None, [], None)
+        _, text = render(plan, c, k, t, sc, None, [], None, response_format(plan, c, k, t))
         lines += [f"## Item {i} of {len(order)}: ID `{c}-{k}-t{t}`", "", "```", text, "```", ""]
     lines += ["## Reply sheet", "", f"- Model as shown in the UI: ", f"- Extended thinking on/off: ",
               f"- Date(s) collected: ", ""]

@@ -75,7 +75,8 @@ def realize(sc: Scenario, answer, rng: np.random.Generator) -> tuple[float | Non
                                                              else "They did not sell; your payoff was 0."))
     if f == "effort":
         e = float(answer)
-        v = p["w0"] + p["r"] * e - e ** 2 / (2 * p["k"])
+        cost = e ** 3 / p["c"] if p.get("cost") == "cubic" else e ** 2 / (2 * p["k"])
+        v = p["w0"] + p["r"] * e - cost
         return float(v), f"With effort {e:.1f} your net payoff was {v:.1f} points."
     if f == "decoy":
         q, price = p["products"][role]

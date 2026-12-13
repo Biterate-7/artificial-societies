@@ -102,8 +102,28 @@ def _lemons_profile(Q, k):
     return prof, float(np.argmax(prof))
 
 
-def effort_utility(e, w0, r, k):
-    return w0 + r * e - e ** 2 / (2 * k)
+def effort_cost(e, params):
+    if params.get("cost") == "cubic":
+        return e ** 3 / params["c"]
+    return e ** 2 / (2 * params["k"])
+
+
+def effort_utility(e, params):
+    return params["w0"] + params["r"] * e - effort_cost(e, params)
+
+
+def effort_optimum(params):
+    if params.get("cost") == "cubic":
+        return float(min(math.sqrt(params["r"] * params["c"] / 3), 100))
+    return float(min(params["r"] * params["k"], 100))
+
+
+def posterior_from_params(p):
+    """Bayes posterior after one test, or two conditionally independent tests (hard tier)."""
+    post = bayes_posterior(p["prior"], p["sens"], p["fpr"], p["signal"])
+    if "signal2" in p:
+        post = bayes_posterior(post, p["sens2"], p["fpr2"], p["signal2"])
+    return post
 
 
 # ------------------------------ per-episode -------------------------------- #
@@ -196,7 +216,7 @@ def score_episode(family: str, variant: str, params: dict, answer, hidden: dict 
             m["dominance_violation"] = 1 - m["accepted"]
 
     elif family == "bayes":
-        post = bayes_posterior(params["prior"], params["sens"], params["fpr"], params["signal"])
+        post = posterior_from_params(params)
         p = float(answer)
         m["posterior"] = post
         m["stated"] = p
@@ -206,6 +226,8 @@ def score_episode(family: str, variant: str, params: dict, answer, hidden: dict 
             m["brier"] = (p - hidden["state"]) ** 2
             m["state"] = hidden["state"]
         lr = (params["sens"] / params["fpr"]) if params["signal"] else ((1 - params["sens"]) / (1 - params["fpr"]))
+        if "signal2" in params:
+            lr *= (params["sens2"] / params["fpr2"]) if params["signal2"] else ((1 - params["sens2"]) / (1 - params["fpr2"]))
         clip = lambda z: min(max(z, 1e-4), 1 - 1e-4)
         m["log_prior_odds"] = math.log(params["prior"] / (1 - params["prior"]))
         m["log_lr"] = math.log(lr)
@@ -223,11 +245,10 @@ def score_episode(family: str, variant: str, params: dict, answer, hidden: dict 
         m["naive_bid_share"] = k / 2  # bid = unconditional expected value to buyer, ignoring selection
 
     elif family == "effort":
-        w0, r, k = params["w0"], params["r"], params["k"]
         e = float(answer)
-        e_star = min(r * k, 100)
-        us = [effort_utility(z, w0, r, k) for z in np.linspace(0, 100, 101)]
-        m["efficiency"] = _norm_eff(effort_utility(e, w0, r, k), min(us), max(us))
+        e_star = effort_optimum(params)
+        us = [effort_utility(z, params) for z in np.linspace(0, 100, 1001)]
+        m["efficiency"] = _norm_eff(effort_utility(e, params), min(us), max(effort_utility(e_star, params), max(us)))
         m["optimal"] = int(abs(e - e_star) <= 1.0)
         m["effort_dev"] = e - e_star
 

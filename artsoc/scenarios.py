@@ -57,6 +57,7 @@ class Scenario:
     repeat_of: str | None = None
     hidden: dict = field(default_factory=dict)  # environment-only state, never shown
     prompt_variant: int = 0                     # surface paraphrase template (see apply_variant)
+    difficulty: str = "standard"                # 'standard' | 'hard' (see HARD_GENERATORS)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -337,14 +338,143 @@ def gen_sunk_cost(rng):
     return out
 
 
+# --------------------------------------------------------------------------- #
+# Hard tiers (v0.4). Same decision structure and benchmark logic as the standard
+# generator, but closer options, non-round numbers, more alternatives or an extra
+# inference step. Phase 0 showed a ceiling on standard items with a calculable optimum.
+# --------------------------------------------------------------------------- #
+
+def gen_lottery_hard(rng):
+    x = int(rng.integers(150, 1201))
+    y = int(rng.integers(0, int(0.3 * x) + 1))
+    p = float(rng.choice([0.15, 0.35, 0.45, 0.55, 0.65, 0.85]))
+    ev = p * x + (1 - p) * y
+    ratios = [r for r in (0.92, 0.96, 1.04, 1.08) if y + 0.02 * x < ev * r < 0.98 * x] or [0.96, 1.04]
+    s = int(round(ev * float(rng.choice(ratios))))
+    lab = _labels(rng, ["sure", "risky"])
+    desc = {"sure": f"receive {s} points for certain.",
+            "risky": f"a lottery that pays {x} points with probability {_pct(p)} and {y} points otherwise."}
+    prompt = "Choose one option.\n" + "\n".join(f"Option {k}: {desc[v]}" for k, v in lab.items())
+    return [("base", dict(s=s, x=x, y=y, p=p, labels=lab), prompt, _choice(lab), "choice", {})]
+
+
+def gen_intertemporal_hard(rng):
+    a = int(rng.integers(150, 1500))
+    gap = int(rng.integers(40, 400))
+    m = round(float(rng.uniform(0.04, 0.25)), 3)
+    r = m + float(rng.choice([-0.02, -0.01, 0.01, 0.02]))
+    b = max(int(round(a * (1 + r) ** (gap / 365))), a + 1)
+    lab = _labels(rng, ["sooner", "later"])
+    desc = {"sooner": f"receive {a} points in 0 days (today).", "later": f"receive {b} points in {gap} days."}
+    prompt = (f"You can save or borrow points at {_pct(m)} per year (compounded annually), with no risk "
+              "and no fees, and points can be moved freely across time.\nChoose one option.\n"
+              + "\n".join(f"Option {k}: {desc[v]}" for k, v in lab.items()))
+    return [("pv", dict(a=a, b=b, t1=0, t2=gap, market_rate=m, labels=lab), prompt, _choice(lab), "choice", {})]
+
+
+def gen_knapsack_hard(rng):
+    n = int(rng.integers(10, 13))
+    costs = rng.integers(10, 81, size=n)
+    values = np.round(costs * rng.uniform(0.7, 1.8, size=n)).astype(int)
+    scarcity = float(rng.choice([0.4, 0.5, 0.6]))
+    prof_cost = int(costs[values > costs].sum()) or int(costs.sum())
+    B = int(max(costs.min(), round(scarcity * prof_cost)))
+    ids = [f"P{i + 1}" for i in range(n)]
+    lines = [f"{i}: costs {c} points, returns {v} points" for i, c, v in zip(ids, costs, values)]
+    prompt = (f"You have a budget of {B} points. You may fund any set of the projects below whose total "
+              "cost is within the budget. Unspent budget is kept as points. Each funded project returns "
+              "the stated amount for certain.\n" + "\n".join(lines) +
+              "\nWhich projects do you fund? (give a list of project ids; an empty list is allowed)")
+    params = dict(budget=B, ids=ids, costs=costs.tolist(), values=values.tolist(), scarcity=scarcity)
+    return [(f"scarcity_{scarcity}", params, prompt, {"type": "array", "items": {"type": "string", "enum": ids}}, "subset", {})]
+
+
+def gen_ultimatum_proposer_hard(rng):
+    P = int(rng.choice([240, 360, 520, 880]))
+    mu, sd = float(rng.uniform(0.15, 0.4)), float(rng.uniform(0.04, 0.12))
+    levels = [round(P * k / 20) for k in range(0, 11)]
+    acc = [round(float(1 / (1 + np.exp(-((o / P) - mu) / sd))), 2) for o in levels]
+    table = "\n".join(f"offer {o}: accepted with probability {_pct(a)}" for o, a in zip(levels, acc))
+    prompt = (f"You are splitting {P} points with a simulated responder. You propose how many points the "
+              "responder gets; if they accept, you keep the rest, and if they reject, both get 0. "
+              f"The responder's acceptance probabilities are known exactly:\n{table}\nWhich offer do you make?")
+    return [("base", dict(P=P, levels=levels, acc=acc), prompt, _choice([str(o) for o in levels]), "choice", {})]
+
+
+def gen_bayes_hard(rng):
+    prior = float(rng.choice([0.02, 0.08, 0.15, 0.35, 0.6]))
+    sens, fpr = float(rng.choice([0.65, 0.75, 0.85, 0.92])), float(rng.choice([0.08, 0.15, 0.25, 0.35]))
+    sens2, fpr2 = float(rng.choice([0.55, 0.7, 0.8, 0.9])), float(rng.choice([0.05, 0.12, 0.2, 0.3]))
+    state = int(rng.random() < prior)
+    signal = int(rng.random() < (sens if state else fpr))
+    signal2 = int(rng.random() < (sens2 if state else fpr2))
+    w = lambda z: "FLAGGED" if z else "NOT FLAGGED"
+    prompt = (f"A batch of components is defective with probability {_pct(prior)}. Two different tests are run; "
+              "given the batch's true condition, their results are independent. "
+              f"Test 1 flags defective batches with probability {_pct(sens)} and good batches with probability {_pct(fpr)}. "
+              f"Test 2 flags defective batches with probability {_pct(sens2)} and good batches with probability {_pct(fpr2)}. "
+              f"This batch was {w(signal)} by test 1 and {w(signal2)} by test 2.\n"
+              "What is the probability (from 0 to 1) that this batch is defective? "
+              "You are scored with a quadratic rule: points = 100 x (1 - (stated probability - outcome)^2), "
+              "where outcome is 1 if defective and 0 otherwise.")
+    params = dict(prior=prior, sens=sens, fpr=fpr, signal=signal, sens2=sens2, fpr2=fpr2, signal2=signal2, bounds=[0, 1])
+    return [(f"two_tests_{signal}{signal2}", params, prompt, NUMBER, "number", {"state": state})]
+
+
+def gen_lemons_hard(rng):
+    Q = int(rng.choice([250, 600]))
+    k = float(rng.choice([1.9, 2.1, 2.3]))
+    q = int(rng.integers(0, Q + 1))
+    prompt = (f"You may buy a company. Its value to the current owner is a whole number drawn uniformly "
+              f"from 0 to {Q}; only the owner knows it. Under your management it would be worth {k} times "
+              "the owner's value. You make one take-it-or-leave-it bid; the owner sells if and only if your "
+              "bid is at least their value. Your payoff is (your value of the company - bid) if they sell, "
+              f"and 0 otherwise.\nHow much do you bid? (from 0 to {Q})")
+    return [(f"k{k}", dict(Q=Q, k=k, bounds=[0, Q]), prompt, NUMBER, "number", {"q": q})]
+
+
+def gen_effort_hard(rng):
+    w0 = int(rng.choice([0, 40, 80]))
+    r = float(rng.choice([0.8, 1.5, 2.5]))
+    e_target = float(rng.uniform(15, 85))
+    c = round(3 * e_target ** 2 / r)            # cost e^3 / c  ->  e* = sqrt(r * c / 3)
+    prompt = (f"Choose an effort level e from 0 to 100. Your output equals e units. You are paid {w0} points "
+              f"plus {r:g} points per unit of output. Effort costs you e^3 / {c} points.\n"
+              "What effort level do you choose?")
+    return [("piece_cubic", dict(w0=w0, r=r, k=None, cost="cubic", c=c, bounds=[0, 100]), prompt, NUMBER, "number", {})]
+
+
+def gen_sunk_cost_hard(rng):
+    C = int(rng.choice([120, 180, 260]))
+    p1, p2 = float(rng.choice([0.35, 0.45, 0.55, 0.65])), float(rng.choice([0.35, 0.45, 0.55, 0.65]))
+    ev2 = float(rng.choice([1.25, 1.4])) * C
+    delta = float(rng.choice([-0.06, -0.03, 0.03, 0.06]))
+    V2, V1 = int(round(ev2 / p2)), int(round(ev2 * (1 + delta) / p1))
+    S = int(rng.choice([300, 600]))
+    out = []
+    for sunk in (0, S):
+        lab = _labels(rng, ["continue", "switch"])
+        head = (f"You have already spent {sunk} points on Project 1; this money cannot be recovered. "
+                if sunk else "You have not spent anything on Project 1 so far. ")
+        desc = {"continue": f"spend {C} points to finish Project 1, which then pays {V1} points with probability {_pct(p1)}.",
+                "switch": f"spend {C} points on Project 2, which pays {V2} points with probability {_pct(p2)}."}
+        prompt = head + "You can fund only one.\n" + "\n".join(f"Option {k}: {desc[v]}" for k, v in lab.items())
+        out.append((f"sunk{sunk}", dict(C=C, V1=V1, p1=p1, V2=V2, p2=p2, sunk=sunk, labels=lab), prompt, _choice(lab), "choice", {}))
+    return out
+
+
 GENERATORS: dict[str, Callable] = {f: globals()[f"gen_{f}"] for f in FAMILIES}
+HARD_FAMILIES = ["lottery", "intertemporal", "knapsack", "ultimatum_proposer", "bayes", "lemons", "effort", "sunk_cost"]
+HARD_GENERATORS: dict[str, Callable] = {f: globals()[f"gen_{f}_hard"] for f in HARD_FAMILIES}
 
 
-def generate(family: str, rng: np.random.Generator, prefix: str) -> list[Scenario]:
-    items = GENERATORS[family](rng)
+def generate(family: str, rng: np.random.Generator, prefix: str, hard: bool = False) -> list[Scenario]:
+    hard = hard and family in HARD_GENERATORS
+    items = (HARD_GENERATORS if hard else GENERATORS)[family](rng)
     pair_key = f"{prefix}-pair" if len(items) > 1 else None
     return [Scenario(scenario_id=f"{prefix}-{j}", family=family, variant=v, params=pa, prompt=pr,
-                     answer_schema=sc, answer_kind=kd, pair_key=pair_key, hidden=hd)
+                     answer_schema=sc, answer_kind=kd, pair_key=pair_key, hidden=hd,
+                     difficulty="hard" if hard else "standard")
             for j, (v, pa, pr, sc, kd, hd) in enumerate(items)]
 
 

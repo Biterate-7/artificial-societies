@@ -1,5 +1,5 @@
 {
-  "run_id": "local_main_v2",
+  "run_id": "local_main_v3",
   "seed": 20261211,
   "n_slots": 100,
   "episodes_per_agent": 40,
@@ -12,6 +12,7 @@
   "repeat_fraction": 0.1,
   "budget_block": 10,
   "n_variants": 3,
+  "difficulty": "mixed",
   "feedback": "realized",
   "out_dir": "runs"
 }
