@@ -1,0 +1,45 @@
+{
+  "conditions": [
+    "B",
+    "C",
+    "D"
+  ],
+  "chats_per_condition": 4,
+  "episodes": 24,
+  "families": [
+    "lottery",
+    "framing",
+    "intertemporal",
+    "budget",
+    "knapsack",
+    "portfolio",
+    "ultimatum_proposer",
+    "ultimatum_responder",
+    "bayes",
+    "lemons",
+    "effort",
+    "decoy",
+    "anchoring",
+    "sunk_cost"
+  ],
+  "seed": 20261211,
+  "session_length": 12,
+  "peer_k": 3,
+  "repeat_fraction": 0.1,
+  "budget_block": 0,
+  "one_per_family": false,
+  "n_variants": 3,
+  "difficulty": "mixed",
+  "reason_factor": "both",
+  "created": "2026-12-16T10:33:57.805233+00:00",
+  "interface_settings": {
+    "interface": "claude.ai (Claude Pro subscription), driven by Claude in the Claude desktop app's built-in browser",
+    "model_as_shown_in_ui": "Opus 5.5 (effort: High), same as Phase 1",
+    "extended_thinking": "no thinking toggle in UI; effort High (thinking_mode auto), same as Phase 1",
+    "memory_and_past_chat_search": "OFF (checked: enabled_saffron=false, enabled_saffron_search=false)",
+    "project_or_custom_instructions_or_style": "NONE",
+    "temporary_or_incognito_chat": "no (non-temporary, so every chat keeps a URL), same as Phase 1"
+  },
+  "generated_with": "artsoc v0.4.0",
+  "note": "Phase 2: conditions B, C, D on the same seed, slots and items as Phase 1 (condition A), so every live decision is paired by slot and t with its Phase 1 item."
+}
